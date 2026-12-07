@@ -127,10 +127,12 @@ Vetores tentados contra o cofre (código em `src-tauri/src/crypto.rs` e
   `engines: >=22.12` no `package.json`. Não há Dockerfile.
 - **Dependabot (6 MEDIUM → 1):** vitest 4.1.8 → 4.1.12 (fecha os
   alertas #1, #2 e #3 — GHSA-82fw-gwwq-j7x9 e GHSA-qxg6-89mg-rqv8);
-  `overrides` no `package.json` força minimatch 11.0.8 só no
+  `overrides` no `package.json` força minimatch 11.0.10 só no
   `@typescript-eslint/typescript-estree` (fecha os alertas #4 e #5 —
   GHSA-g3hv-75wg-m249 e GHSA-c859-jr93-m5j4; a cópia 3.1.5 do eslint
-  está fora do intervalo vulnerável). Testes front-end, lint,
+  está fora do intervalo vulnerável). O override subiu para 11.0.10
+  em 2026-12-07 após a divulgação do GHSA-3924-r96c-gp9w (LOW,
+  afeta 11.0.6–11.0.9), que abriu o alerta #7 — fechado pelo bump. Testes front-end, lint,
   typecheck e build passam com o override. Fica aberto só o alerta #6
   (glib, já coberto pela exceção A2 no §4).
 - **A34 (`actions.lock`):** lockfile gerado + job `lockfile` no CI
