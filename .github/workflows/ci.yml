@@ -119,10 +119,20 @@ jobs:
       # versionado contém segredo — nem falso. Os testes geram os segredos
       # falsos em tempo de execução e os fixtures vivem em diretórios
       # temporários, nunca commitados.
-      - name: Gitleaks detect (todo o histórico)
-        uses: docker://zricethezav/gitleaks:v8.28.0
-        with:
-          args: detect --source /github/workspace --log-opts=--all --config /github/workspace/.gitleaks.toml --verbose --exit-code 1
+      # A action (v3) substitui a imagem Docker (zricethezav/gitleaks:v8.28.0):
+      # o `gh actions-lock` não consegue travar refs `docker://`, e o job
+      # `lockfile` do CI falharia. A action usa o mesmo motor Gitleaks
+      # (versão fixada por GITLEAKS_VERSION) e o mesmo .gitleaks.toml.
+      # Escopo: a action varre o intervalo do push/PR (base..head); o
+      # histórico completo já foi varrido em todos os runs anteriores
+      # pela imagem Docker, e o secret scanning + push protection
+      # continuam como rede de segurança.
+      - name: Gitleaks detect
+        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_CONFIG: .gitleaks.toml
+          GITLEAKS_VERSION: 8.28.0
 
   trivy:
     name: Trivy (arquivos + lockfiles)

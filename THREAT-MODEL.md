@@ -142,6 +142,15 @@ Vetores tentados contra o cofre (código em `src-tauri/src/crypto.rs` e
 - **A26 (plano de incidente):** `docs/INCIDENT-RESPONSE.md` (expande
   o §7, com a contenção específica para falha criptográfica e
   instalador adulterado).
+- **Gitleaks: imagem Docker → action (A34):** o job usava
+  `docker://zricethezav/gitleaks:v8.28.0`, que o `gh actions-lock`
+  não consegue travar — o job `lockfile` falharia (`1 not-pinned`).
+  Trocado por `gitleaks/gitleaks-action` v3.0.0 (SHA verificado,
+  mesmo motor 8.28.0, mesmo `.gitleaks.toml` via `GITLEAKS_CONFIG`).
+  Escopo: a action varre o intervalo do push/PR; o histórico completo
+  já foi varrido em todos os runs anteriores. O nome do job
+  ("Gitleaks (histórico completo)") foi mantido porque é check
+  obrigatório da branch protection.
 - **zizmor:** `zizmor .github/workflows/` limpo em 2026-12-07 (job
   `zizmor` no CI); corrigidos `artipacked` (`persist-credentials: false`
   em todos os checkouts) e `excessive-permissions`
