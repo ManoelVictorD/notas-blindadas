@@ -1,0 +1,261 @@
+//! Criptografia do notas-blindadas.
+//!
+//! Duas primitivas, ambas de bibliotecas consagradas — nenhuma criptografia
+//! inventada aqui:
+//!
+//! * **Derivação da chave mestra:** Argon2id (vencedor do Password Hashing
+//!   Competition), com salt aleatório de 16 bytes por cofre. A senha mestra
+//!   **nunca** é armazenada — nem em texto claro, nem como hash. O que fica
+//!   em disco é o salt + um verificador criptografado.
+//! * **Criptografia por nota:** AES-256-GCM (AEAD), uma chave por cofre e
+//!   um nonce aleatório de 96 bits por nota. O `id` da nota entra como AAD
+//!   (dados autenticados associados): um envelope colado em outra nota não
+//!   descriptografa.
+//!
+//! A chave mestra vive só na memória (envolvida em `Zeroizing`) e é apagada
+//! no travamento. Nenhuma função deste módulo registra nada em log.
+
+use aes_gcm::aead::{Aead, KeyInit, OsRng, Payload};
+use aes_gcm::{Aes256Gcm, Key, Nonce};
+use argon2::{Argon2, Params};
+use base64::{engine::general_purpose::STANDARD as B64, Engine};
+use rand::RngCore;
+use zeroize::Zeroizing;
+
+/// Tamanho da chave derivada: 32 bytes = AES-256.
+pub const KEY_LEN: usize = 32;
+/// Salt do Argon2id por cofre.
+pub const SALT_LEN: usize = 16;
+/// Nonce do AES-GCM por nota (96 bits, conforme o padrão).
+pub const NONCE_LEN: usize = 12;
+
+/// Parâmetros do Argon2id (OWASP, faixa alta para desktop):
+/// 64 MiB de memória, 3 iterações, paralelismo 1.
+pub const ARGON2_M_COST_KIB: u32 = 65_536;
+pub const ARGON2_T_COST: u32 = 3;
+pub const ARGON2_P_COST: u32 = 1;
+
+/// Texto fixo cifrado como verificador de senha: descriptografar com
+/// sucesso prova que a senha está certa — sem armazenar senha nem hash.
+const VERIFIER_PLAINTEXT: &[u8] = b"notas-blindadas::verificador-v1";
+/// Nonce fixo do verificador (o plaintext é fixo e público; a segurança
+/// está na chave, não no nonce — o nonce aleatório vive por nota).
+const VERIFIER_NONCE: [u8; NONCE_LEN] = [
+    0x4e, 0x42, 0x2d, 0x56, 0x45, 0x52, 0x49, 0x46, 0x49, 0x45, 0x52, 0x2d,
+];
+
+/// Erros de criptografia — mensagens genéricas de propósito: nunca vazam
+/// detalhe interno nem distinguem "senha errada" de "arquivo corrompido"
+/// para quem chama de fora (o chamador decide o que mostrar).
+#[derive(Debug, thiserror::Error)]
+pub enum CryptoError {
+    #[error("falha na derivação da chave")]
+    Kdf,
+    #[error("falha na criptografia")]
+    Encrypt,
+    #[error("não foi possível descriptografar (senha incorreta ou dado corrompido)")]
+    Decrypt,
+    #[error("dado codificado inválido")]
+    Encoding,
+}
+
+/// Gera bytes aleatórios seguros.
+pub fn random_bytes<const N: usize>() -> [u8; N] {
+    let mut buf = [0u8; N];
+    OsRng.fill_bytes(&mut buf);
+    buf
+}
+
+/// Deriva a chave mestra (32 bytes) da senha com Argon2id.
+///
+/// A senha é apagada da memória pelo chamador (o `Zeroizing` aqui só cobre
+/// a chave derivada; a senha chega como `&str` e o chamador a mantém em
+/// buffer zerável — ver `vault.rs`).
+pub fn derive_key(
+    password: &[u8],
+    salt: &[u8; SALT_LEN],
+) -> Result<Zeroizing<[u8; KEY_LEN]>, CryptoError> {
+    let params = Params::new(
+        ARGON2_M_COST_KIB,
+        ARGON2_T_COST,
+        ARGON2_P_COST,
+        Some(KEY_LEN),
+    )
+    .map_err(|_| CryptoError::Kdf)?;
+    let argon2 = Argon2::new(argon2::Algorithm::Argon2id, argon2::Version::V0x13, params);
+    let mut key = Zeroizing::new([0u8; KEY_LEN]);
+    argon2
+        .hash_password_into(password, salt, &mut *key)
+        .map_err(|_| CryptoError::Kdf)?;
+    Ok(key)
+}
+
+/// Cifra o verificador com a chave derivada. O resultado (base64) é o que
+/// fica guardado no arquivo do cofre.
+pub fn make_verifier(key: &[u8; KEY_LEN]) -> Result<String, CryptoError> {
+    let cipher = Aes256Gcm::new(Key::<Aes256Gcm>::from_slice(key));
+    let nonce = Nonce::from_slice(&VERIFIER_NONCE);
+    let ct = cipher
+        .encrypt(nonce, VERIFIER_PLAINTEXT)
+        .map_err(|_| CryptoError::Encrypt)?;
+    Ok(B64.encode(ct))
+}
+
+/// Confere se a chave derivada abre o verificador guardado.
+pub fn check_verifier(key: &[u8; KEY_LEN], verifier_b64: &str) -> Result<(), CryptoError> {
+    let ct = B64
+        .decode(verifier_b64)
+        .map_err(|_| CryptoError::Encoding)?;
+    let cipher = Aes256Gcm::new(Key::<Aes256Gcm>::from_slice(key));
+    let nonce = Nonce::from_slice(&VERIFIER_NONCE);
+    let pt = cipher
+        .decrypt(nonce, ct.as_slice())
+        .map_err(|_| CryptoError::Decrypt)?;
+    if pt.as_slice() == VERIFIER_PLAINTEXT {
+        Ok(())
+    } else {
+        Err(CryptoError::Decrypt)
+    }
+}
+
+/// Envelope de uma nota cifrada: tudo que vai para o disco.
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, PartialEq, Eq)]
+pub struct Envelope {
+    /// Identificador estável da nota (também é o AAD do AES-GCM).
+    pub id: String,
+    /// Nonce aleatório de 96 bits, base64.
+    pub nonce_b64: String,
+    /// Ciphertext + tag GCM, base64.
+    pub ciphertext_b64: String,
+}
+
+/// Cifra o conteúdo de uma nota (JSON já serializado pelo chamador).
+/// O `id` entra como AAD: o envelope só abre para a nota certa.
+pub fn encrypt_note(
+    key: &[u8; KEY_LEN],
+    id: &str,
+    plaintext: &[u8],
+) -> Result<Envelope, CryptoError> {
+    let nonce_bytes = random_bytes::<NONCE_LEN>();
+    let cipher = Aes256Gcm::new(Key::<Aes256Gcm>::from_slice(key));
+    let nonce = Nonce::from_slice(&nonce_bytes);
+    let payload = Payload {
+        msg: plaintext,
+        aad: id.as_bytes(),
+    };
+    let ct = cipher
+        .encrypt(nonce, payload)
+        .map_err(|_| CryptoError::Encrypt)?;
+    Ok(Envelope {
+        id: id.to_string(),
+        nonce_b64: B64.encode(nonce_bytes),
+        ciphertext_b64: B64.encode(ct),
+    })
+}
+
+/// Descriptografa um envelope. Qualquer adulteração (ciphertext, nonce ou
+/// id) falha na verificação da tag GCM — nada é devolvido parcialmente.
+pub fn decrypt_note(key: &[u8; KEY_LEN], env: &Envelope) -> Result<Vec<u8>, CryptoError> {
+    let nonce_bytes = B64
+        .decode(&env.nonce_b64)
+        .map_err(|_| CryptoError::Encoding)?;
+    let ct = B64
+        .decode(&env.ciphertext_b64)
+        .map_err(|_| CryptoError::Encoding)?;
+    if nonce_bytes.len() != NONCE_LEN {
+        return Err(CryptoError::Encoding);
+    }
+    let cipher = Aes256Gcm::new(Key::<Aes256Gcm>::from_slice(key));
+    let nonce = Nonce::from_slice(&nonce_bytes);
+    let payload = Payload {
+        msg: &ct,
+        aad: env.id.as_bytes(),
+    };
+    cipher
+        .decrypt(nonce, payload)
+        .map_err(|_| CryptoError::Decrypt)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn key_for(password: &str) -> Zeroizing<[u8; KEY_LEN]> {
+        let salt = [7u8; SALT_LEN];
+        derive_key(password.as_bytes(), &salt).expect("derivar chave")
+    }
+
+    #[test]
+    fn round_trip_de_nota() {
+        let key = key_for("senha-mestra-forte-123");
+        let env = encrypt_note(&key, "nota-1", b"conteudo secreto").unwrap();
+        let pt = decrypt_note(&key, &env).unwrap();
+        assert_eq!(pt, b"conteudo secreto");
+    }
+
+    #[test]
+    fn nonce_aleatorio_por_nota() {
+        let key = key_for("senha-mestra-forte-123");
+        let a = encrypt_note(&key, "nota-1", b"mesmo texto").unwrap();
+        let b = encrypt_note(&key, "nota-1", b"mesmo texto").unwrap();
+        assert_ne!(
+            a.ciphertext_b64, b.ciphertext_b64,
+            "mesmo texto, nonces diferentes"
+        );
+        assert_ne!(a.nonce_b64, b.nonce_b64);
+    }
+
+    #[test]
+    fn aad_vincula_o_envelope_ao_id() {
+        let key = key_for("senha-mestra-forte-123");
+        let mut env = encrypt_note(&key, "nota-1", b"segredo").unwrap();
+        env.id = "nota-2".to_string();
+        assert!(decrypt_note(&key, &env).is_err(), "id trocado deve falhar");
+    }
+
+    #[test]
+    fn ciphertext_adulterado_falha() {
+        let key = key_for("senha-mestra-forte-123");
+        let mut env = encrypt_note(&key, "nota-1", b"segredo").unwrap();
+        let mut ct = B64.decode(&env.ciphertext_b64).unwrap();
+        ct[0] ^= 0xff;
+        env.ciphertext_b64 = B64.encode(ct);
+        assert!(decrypt_note(&key, &env).is_err(), "tag GCM deve rejeitar");
+    }
+
+    #[test]
+    fn chave_errada_nao_abre() {
+        let key = key_for("senha-certa-123456");
+        let env = encrypt_note(&key, "nota-1", b"segredo").unwrap();
+        let outra = key_for("senha-errada-123456");
+        assert!(decrypt_note(&outra, &env).is_err());
+    }
+
+    #[test]
+    fn verificador_aprova_senha_certa_e_rejeita_errada() {
+        let key = key_for("senha-mestra-forte-123");
+        let v = make_verifier(&key).unwrap();
+        assert!(check_verifier(&key, &v).is_ok());
+        let outra = key_for("outra-senha-123456");
+        assert!(check_verifier(&outra, &v).is_err());
+        assert!(check_verifier(&key, "!!!base64-invalido!!!").is_err());
+    }
+
+    #[test]
+    fn derivacao_e_deterministica_para_mesmo_salt() {
+        let salt = [3u8; SALT_LEN];
+        let a = derive_key(b"senha", &salt).unwrap();
+        let b = derive_key(b"senha", &salt).unwrap();
+        assert_eq!(*a, *b);
+        let salt2 = [4u8; SALT_LEN];
+        let c = derive_key(b"senha", &salt2).unwrap();
+        assert_ne!(*a, *c, "salt diferente, chave diferente");
+    }
+
+    #[test]
+    fn nota_vazia_cifra_e_abre() {
+        let key = key_for("senha-mestra-forte-123");
+        let env = encrypt_note(&key, "nota-1", b"").unwrap();
+        assert_eq!(decrypt_note(&key, &env).unwrap(), b"");
+    }
+}

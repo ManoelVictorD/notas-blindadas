@@ -1,0 +1,203 @@
+# CI do notas-blindadas — lint + testes + build nos 3 SOs + segurança.
+#
+# Matriz: ubuntu / windows / macos. O app é desktop (Tauri), então o build
+# nativo roda em cada SO e gera os instaladores (.deb/.msi/.dmg).
+#
+# Todas as Actions de terceiros são fixadas por SHA (baseline A17) — os
+# SHAs foram verificados na API do GitHub em 2026-12-07 e o Dependabot
+# propõe PR quando sai versão nova.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  security-events: write # Trivy SARIF + Semgrep SARIF
+  checks: write # audit-check cria um check run com o resultado do cargo audit
+
+jobs:
+  test:
+    name: Testes + lint (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 0 # histórico completo para o Gitleaks
+
+      - name: Instalar dependências do sistema (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Setup Rust estável
+        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          components: clippy, rustfmt
+
+      - name: Cache do Cargo
+        uses: Swatinem/rust-cache@e9d7b9f1e587218970671bac74e5511ed9506e6a # v2
+        with:
+          workspaces: src-tauri
+
+      - name: Checar formatação (Rust)
+        run: cargo fmt --manifest-path src-tauri/Cargo.toml --all -- --check
+
+      - name: Clippy (sem warnings)
+        run: cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
+
+      - name: Testes Rust
+        run: cargo test --manifest-path src-tauri/Cargo.toml
+
+      - name: Instalar dependências (npm)
+        run: npm ci
+
+      - name: Lint (front-end)
+        run: npm run lint
+
+      - name: Checar tipos (front-end)
+        run: npx tsc -b --noEmit
+
+      - name: Testes front-end (Vitest)
+        run: npm test
+
+      - name: Build do front-end
+        run: npm run build
+
+  audit:
+    name: Auditoria de dependências
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: Setup Rust estável
+        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+
+      - name: cargo audit (RustSec)
+        uses: rustsec/audit-check@69366f33c96575abad1ee0dba8212993eecbe998 # v2.0.0
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          # O Cargo.toml/Cargo.lock vivem em src-tauri/, não na raiz.
+          working-directory: src-tauri
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 20
+
+      - name: npm audit (sem vulnerabilidades altas/críticas)
+        run: npm audit --audit-level=high
+
+  gitleaks:
+    name: Gitleaks (histórico completo)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 0
+      # Não há allowlist no .gitleaks.toml de propósito: nenhum arquivo
+      # versionado contém segredo — nem falso. Os testes geram os segredos
+      # falsos em tempo de execução e os fixtures vivem em diretórios
+      # temporários, nunca commitados.
+      - name: Gitleaks detect (todo o histórico)
+        uses: docker://zricethezav/gitleaks:v8.28.0
+        with:
+          args: detect --source /github/workspace --log-opts=--all --config /github/workspace/.gitleaks.toml --verbose --exit-code 1
+
+  trivy:
+    name: Trivy (arquivos + lockfiles)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: Trivy fs scan (CRITICAL/HIGH bloqueiam)
+        uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8 # v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          severity: CRITICAL,HIGH
+          exit-code: "1"
+          format: table
+
+  build:
+    name: Build Tauri + instaladores (${{ matrix.os }})
+    needs: test
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: Instalar dependências do sistema (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Setup Rust estável
+        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+
+      - name: Cache do Cargo
+        uses: Swatinem/rust-cache@e9d7b9f1e587218970671bac74e5511ed9506e6a # v2
+        with:
+          workspaces: src-tauri
+
+      - name: Instalar dependências (npm)
+        run: npm ci
+
+      - name: Build Tauri (instaladores .deb/.msi/.dmg)
+        run: npm run tauri -- build
+
+      - name: Upload dos instaladores
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: instaladores-${{ matrix.os }}
+          path: src-tauri/target/release/bundle/
+          if-no-files-found: error
+
+  semgrep:
+    name: Semgrep (SAST)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - name: Instalar Semgrep
+        run: pipx install semgrep==1.188.0 || pip install --break-system-packages semgrep==1.188.0
+      - name: Semgrep — varredura SAST (ERROR bloqueia) + SARIF
+        run: semgrep scan --config auto --severity ERROR --error --sarif --output semgrep.sarif --exclude node_modules --exclude dist --exclude package-lock.json --exclude target --exclude coverage
+      - name: Enviar SARIF ao code scanning
+        uses: github/codeql-action/upload-sarif@bf58c2ac1f8060aa73f1225f461c80391348076a # v4
+        with:
+          sarif_file: semgrep.sarif
+
+  dependency-review:
+    name: Dependency review (PRs)
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - name: Dependency review (HIGH/CRITICAL bloqueiam o PR)
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high

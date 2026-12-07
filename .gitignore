@@ -1,0 +1,25 @@
+# Node / front-end
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Rust / Tauri
+src-tauri/target/
+src-tauri/gen/
+
+# Sistema
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
+
+# Cofre local (nunca versionar — é dado do usuário, cifrado ou não)
+*.nbvault
+vault.nbvault
+settings.json
+
+# Logs
+*.log
+npm-debug.log*

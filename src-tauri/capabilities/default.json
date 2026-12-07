@@ -1,0 +1,1 @@
+{"$schema":"https://schema.tauri.app/config/2/capabilities","description":"Capabilities mínimas: só o núcleo da janela. O cofre, a criptografia e o acesso ao disco rodam no núcleo Rust — o front-end não recebe acesso a arquivos nem a rede.","identifier":"default","permissions":["core:default"],"windows":["main"]}

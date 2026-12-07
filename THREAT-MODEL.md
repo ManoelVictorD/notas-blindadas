@@ -1,0 +1,110 @@
+# Modelo de Ameaças — Notas Blindadas
+
+> Documento vivo, versão 1.0 — 2026-12-07. Revisar a cada release e sempre
+> que mudar a criptografia, o formato do cofre ou a superfície de IPC.
+
+## 1. O que o app protege (e de quem)
+
+| Ativo | Ameaça | Controle |
+|---|---|---|
+| Conteúdo das notas em disco | Alguém copia o arquivo do cofre (roubo do notebook, backup vazado, HD vendido) | AES-256-GCM por nota, chave derivada da senha com Argon2id (64 MiB, t=3). Sem a senha, o arquivo é ruído. |
+| Senha mestra | Vazamento por armazenamento | A senha **nunca** é guardada — nem em claro, nem como hash. Só o salt + um verificador cifrado ficam em disco. |
+| Senha mestra | Adivinhação / força bruta offline | Argon2id com 64 MiB (custo alto por tentativa) + senha mínima de 12 caracteres + recusa de senhas comuns + atraso progressivo após 5 falhas de destrave. |
+| Notas em memória | Outro app lendo a memória com o cofre travado | No travamento a chave é zerada (`Zeroizing`) e as notas são descartadas da memória. |
+| Integridade das notas | Adulteração do arquivo do cofre (troca de ciphertext, troca de nota) | AES-GCM autentica cada nota (tag) e o `id` entra como AAD — envelope adulterado ou colado em outra nota não abre. Falha fechada: destrave com qualquer envelope inválido falha inteiro. |
+| Backup (.nbvault) | Backup perdido/roubado | O backup é o próprio cofre, cifrado. Sem a senha, não abre. A importação só substitui o cofre atual depois de validar arquivo + senha. |
+| Entrada maliciosa | Nota gigante, título absurdo, caminho de backup estranho, arquivo de cofre malformado | Limites validados no Rust e no front (título ≤ 200, corpo ≤ 1 MiB, 20 tags, 5.000 notas, cofre ≤ 64 MiB); caminho de backup validado (extensão `.nbvault`, sem diretório, sem sobrescrever o próprio cofre); arquivo malformado rejeitado. |
+| Vazamento por log/erro | Senha ou conteúdo em log ou mensagem de erro | Nenhum log registra senha, chave ou conteúdo de nota; erros são genéricos em pt-BR, sem stack trace nem caminho interno. |
+| Supply chain | Dependência vulnerável ou Action comprometida | `cargo audit` + `npm audit --audit-level=high` + Trivy bloqueantes no CI; Actions fixadas por SHA; Dependabot; lockfiles versionados. |
+| Segredo no código | Chave/token commitado | Gitleaks no CI (histórico completo) + secret scanning + push protection no GitHub. |
+
+## 2. O que o app NÃO protege (limites honestos)
+
+| Limite | Por quê | O que fazer |
+|---|---|---|
+| **Keylogger / malware no computador** | Se algo lê o que você digita, lê a senha mestra — nenhuma criptografia local resiste a isso. | Manter o sistema atualizado, antivírus ativo e não instalar software de origem duvidosa. |
+| **Acesso físico com a senha** | Quem tem a senha mestra abre o cofre — é o desenho do produto. | Não deixar a senha escrita junto ao computador; travar o cofre ao se afastar (ou deixar o travamento automático ligado). |
+| **Memória RAM com o cofre destravado** | Enquanto destravado, a chave e as notas estão na memória — um processo com privilégio de leitura de memória (root/admin, cold-boot) pode lê-las. | Travar o cofre quando não estiver usando; o travamento automático por inatividade existe para isso. |
+| **Senha mestra fraca** | Argon2id encarece a força bruta, mas não salva "123456789012" reutilizada em dez lugares. | Senha longa e única; o app recusa senhas comuns conhecidas, mas a lista local é curta — a responsabilidade final é de quem escolhe. |
+| **Captura de tela / shoulder surfing** | O que está na tela pode ser fotografado. | Não abrir notas sensíveis com gente atrás; o app não impede captura de tela (não há como, num desktop comum). |
+| **Perda da senha mestra** | Não há recuperação por desenho. | Anotar a senha num lugar seguro e separado; exportar backup cifrado com regularidade. |
+| **Comprometimento do build** | Um instalador adulterado na origem compromete tudo. | Instaladores gerados por CI; por enquanto **não assinados** (sem certificado) — ver exceção abaixo. |
+
+## 3. Superfície de ataque
+
+- **IPC Tauri (16 comandos):** cada comando valida os argumentos (tamanho,
+  formato, caminho) antes de tocar o cofre; nenhum comando escreve fora do
+  diretório do app, salvo o caminho de backup informado pelo usuário (que é
+  validado). O front-end não recebe acesso a arquivos nem a rede
+  (`capabilities/default.json`: só `core:default`).
+- **Arquivo do cofre:** JSON no diretório de dados do app
+  (`~/.local/share/notas-blindadas/vault.nbvault` no Linux). Qualquer
+  processo com acesso a esse arquivo pode lê-lo — cifrado — e tentar força
+  bruta offline (mitigado pelo Argon2id).
+- **Webview:** CSP restritiva (`default-src 'self'`), sem dependência
+  externa, sem `unsafe-eval`; nenhuma fonte, script ou estilo de CDN.
+- **Modo demo (navegador):** só existe para testar a UI no `vite dev`.
+  Usa WebCrypto + PBKDF2 (600 mil iterações) e guarda o cofre no
+  localStorage — KDF mais fraco que o do Rust e armazenamento do navegador.
+  **Nunca** usar o modo demo para notas reais. A UI avisa isso.
+
+## 4. Exceções registradas (baseline §5)
+
+| Item | Motivo | Risco aceito | Gatilho de revisita | Prazo |
+|---|---|---|---|---|
+| D5 — instaladores não assinados | Sem certificado de assinatura de código (custo). | O usuário vê aviso do SO ao instalar; um instalador adulterado fora do GitHub não seria detectado pela assinatura. Mitigação: instaladores só via CI do repositório oficial + hashes no release. | Quando houver certificado (ou decisão de adquirir). | 2027-03-07 |
+| B20 adaptado — sem checagem HIBP | O app é 100% offline por desenho — não consulta Have I Been Pwned. | Senha de breach conhecido pode ser aceita se tiver 12+ caracteres e não estiver na lista local curta. Mitigação: mínimo de 12 caracteres + lista local de comuns + Argon2id. | Se surgir checagem offline de breach (ex.: lista local de hashes). | 2027-03-07 |
+| A18 — Scorecard | Workflow criado; pontuação acompanhada a partir do primeiro run no GitHub. | Nenhum — o workflow existe e roda semanalmente. | Primeiro run verde no main. | 2026-12-14 |
+| A2 — `cargo audit`: 3 warnings (não vulnerabilidades HIGH/CRITICAL) | RUSTSEC-2026-0543 (chrono 0.4.45, unmaintained — é a versão estável atual, sem sucessor); RUSTSEC-2024-0370 (proc-macro-error 1.0.4, unmaintained — transitiva do toolchain Tauri); RUSTSEC-2024-0429 (glib 0.18.5, unsound — transitiva do gtk-rs; o fix exige glib ≥ 0.20, que a árvore do Tauri 2.12 não usa). `cargo audit` sai com 0 — são avisos, não falhas. | Nenhum dos três é vulnerabilidade explorável no app (sem CVE, sem CVSS HIGH/CRITICAL); o glib unsound afeta iteração de variantes GVariant, não o caminho de criptografia. | Atualização do Tauri para versão que use glib ≥ 0.20; ou fix do chrono. | 2027-03-07 |
+
+## 5. Teste adversário (A21) — antes da v1.0.0
+
+Vetores tentados contra o cofre (código em `src-tauri/src/crypto.rs` e
+`src-tauri/src/vault.rs`, testes em `cargo test`):
+
+1. Ciphertext adulterado (1 bit) → rejeitado pela tag GCM. ✅ bloqueado
+2. Envelope com `id` trocado (AAD) → rejeitado. ✅ bloqueado
+3. Chave errada (senha errada) → verificador rejeita. ✅ bloqueado
+4. Arquivo do cofre com JSON quebrado / assinatura errada → rejeitado. ✅ bloqueado
+5. Nota com título vazio / 201 caracteres / 21 tags / corpo > 1 MiB → rejeitada. ✅ bloqueado
+6. Backup com senha errada → importação recusada, cofre atual intacto. ✅ bloqueado
+7. Backup com extensão `.txt` / diretório como destino → rejeitado. ✅ bloqueado
+8. Backup tentando sobrescrever o próprio cofre → rejeitado. ✅ bloqueado
+9. 6ª tentativa de destrave seguida → atraso progressivo (2 s, 4 s, …). ✅ bloqueado
+10. Leitura do arquivo do cofre em disco → nenhum byte legível de título, corpo, tag ou senha. ✅ bloqueado
+
+## 6. Mapa OWASP (A30)
+
+- **A01 Broken Access Control:** N/A — app local de usuário único; o
+  "controle de acesso" é a senha mestra + travamento.
+- **A02 Security Misconfiguration:** CSP restritiva, capabilities mínimas,
+  sem servidor, sem segredo em config.
+- **A03 Software Supply Chain Failures:** audit bloqueante (cargo + npm),
+  Trivy, SHA pins, Dependabot, lockfiles.
+- **A04 Cryptographic Failures:** AES-256-GCM + Argon2id com parâmetros
+  documentados; nenhuma criptografia própria; nonce aleatório por nota.
+- **A05 Injection:** sem SQL; IPC com validação de entrada; path de backup
+  validado.
+- **A06 Insecure Design:** threat model escrito antes do código; falha
+  fechada em todo destrave/importação.
+- **A07 Authentication Failures:** senha mínima 12, lista de comuns,
+  atraso progressivo, sem recuperação (por desenho).
+- **A08 Software or Data Integrity Failures:** escrita atômica do cofre
+  (temp + rename + sync); GCM autentica cada nota.
+- **A09 Security Logging and Alerting Failures:** nenhum dado sensível em
+  log; erros genéricos.
+- **A10 Mishandling of Exceptional Conditions:** erro em destrave,
+  importação ou validação resulta em negação — nunca em abertura parcial.
+
+## 7. Plano de resposta a incidente (A26)
+
+1. **Quem age:** Manoel Victor Duarte (mantenedor), via
+   victorduarterabelo@gmail.com.
+2. **Conter:** se um segredo vazar (ex.: chave em commit), revogar/rotacionar
+   imediatamente; se a falha for criptográfica, orientar os usuários a trocar
+   a senha mestra e re-exportar o backup.
+3. **Prazo:** P0 em até 24 h; P1 na próxima janela de trabalho.
+4. **Comunicar:** SECURITY.md + release notes + issue no repositório (sem
+   detalhar o exploit antes da correção).
+5. **Registrar:** post-mortem curto no THREAT-MODEL (seção de histórico)
+   com causa, correção e o que mudou no teste adversário.
