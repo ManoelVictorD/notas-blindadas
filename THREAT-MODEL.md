@@ -54,7 +54,7 @@
 |---|---|---|---|---|
 | D5 — instaladores não assinados | Sem certificado de assinatura de código (custo). | O usuário vê aviso do SO ao instalar; um instalador adulterado fora do GitHub não seria detectado pela assinatura. Mitigação: instaladores só via CI do repositório oficial + hashes no release. | Quando houver certificado (ou decisão de adquirir). | 2027-03-07 |
 | B20 adaptado — sem checagem HIBP | O app é 100% offline por desenho — não consulta Have I Been Pwned. | Senha de breach conhecido pode ser aceita se tiver 12+ caracteres e não estiver na lista local curta. Mitigação: mínimo de 12 caracteres + lista local de comuns + Argon2id. | Se surgir checagem offline de breach (ex.: lista local de hashes). | 2027-03-07 |
-| A18 — Scorecard | Workflow criado; pontuação acompanhada a partir do primeiro run no GitHub. | Nenhum — o workflow existe e roda semanalmente. | Primeiro run verde no main. | 2026-12-14 |
+| A18 — Scorecard | Workflow criado; a falha era um SHA inexistente da action (`f2ea147…`, "imposter commit") — corrigido para o SHA verificado da v2.4.2 (`05b42c6…`) em 2026-12-07. Pontuação acompanhada a partir do primeiro run verde após a correção. | Nenhum — o workflow existe e roda semanalmente. | Primeiro run verde no main após a correção do SHA. | 2026-12-14 |
 | A2 — `cargo audit`: 3 warnings (não vulnerabilidades HIGH/CRITICAL) | RUSTSEC-2026-0543 (chrono 0.4.45, unmaintained — é a versão estável atual, sem sucessor); RUSTSEC-2024-0370 (proc-macro-error 1.0.4, unmaintained — transitiva do toolchain Tauri); RUSTSEC-2024-0429 (glib 0.18.5, unsound — transitiva do gtk-rs; o fix exige glib ≥ 0.20, que a árvore do Tauri 2.12 não usa). `cargo audit` sai com 0 — são avisos, não falhas. | Nenhum dos três é vulnerabilidade explorável no app (sem CVE, sem CVSS HIGH/CRITICAL); o glib unsound afeta iteração de variantes GVariant, não o caminho de criptografia. | Atualização do Tauri para versão que use glib ≥ 0.20; ou fix do chrono. | 2027-03-07 |
 
 ## 5. Teste adversário (A21) — antes da v1.0.0
@@ -108,3 +108,34 @@ Vetores tentados contra o cofre (código em `src-tauri/src/crypto.rs` e
    detalhar o exploit antes da correção).
 5. **Registrar:** post-mortem curto no THREAT-MODEL (seção de histórico)
    com causa, correção e o que mudou no teste adversário.
+
+## Correções 2026-12-07 (auditoria baseline v2.3)
+
+- **Scorecard (A18):** o workflow falhava com `"imposter commit:
+  f2ea147… does not belong to ossf/scorecard-action"` — o SHA não
+  existe no repositório da action (HTTP 422 na API). Corrigido para o
+  SHA verificado da v2.4.2 (`05b42c624433fc40578a4040d5cf5e36ddca8cde`).
+- **A32 (Node 20 → 22):** `node-version: 22` nos 3 jobs do CI e
+  `engines: >=22.12` no `package.json`. Não há Dockerfile.
+- **Dependabot (6 MEDIUM → 1):** vitest 4.1.8 → 4.1.12 (fecha os
+  alertas #1, #2 e #3 — GHSA-82fw-gwwq-j7x9 e GHSA-qxg6-89mg-rqv8);
+  `overrides` no `package.json` força minimatch 11.0.8 só no
+  `@typescript-eslint/typescript-estree` (fecha os alertas #4 e #5 —
+  GHSA-g3hv-75wg-m249 e GHSA-c859-jr93-m5j4; a cópia 3.1.5 do eslint
+  está fora do intervalo vulnerável). Testes front-end, lint,
+  typecheck e build passam com o override. Fica aberto só o alerta #6
+  (glib, já coberto pela exceção A2 no §4).
+- **A34 (`actions.lock`):** lockfile gerado + job `lockfile` no CI
+  (`gh actions-lock --verify`).
+- **A21 (teste adversário):** `docs/TESTE-ADVERSARIO.md` + suíte
+  `tests/adversario.test.ts` (10 vetores de front-end; os 10 vetores
+  Rust do §5 continuam valendo e rodam no CI). Nenhuma correção de
+  código necessária no front-end.
+- **A26 (plano de incidente):** `docs/INCIDENT-RESPONSE.md` (expande
+  o §7, com a contenção específica para falha criptográfica e
+  instalador adulterado).
+- **zizmor:** `zizmor .github/workflows/` limpo em 2026-12-07 (job
+  `zizmor` no CI); corrigidos `artipacked` (`persist-credentials: false`
+  em todos os checkouts) e `excessive-permissions`
+  (`security-events: write` → job `semgrep`, `checks: write` → job
+  `audit`; o Trivy não envia SARIF, só imprime a tabela).
