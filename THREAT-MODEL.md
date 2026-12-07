@@ -115,6 +115,14 @@ Vetores tentados contra o cofre (código em `src-tauri/src/crypto.rs` e
   f2ea147… does not belong to ossf/scorecard-action"` — o SHA não
   existe no repositório da action (HTTP 422 na API). Corrigido para o
   SHA verificado da v2.4.2 (`05b42c624433fc40578a4040d5cf5e36ddca8cde`).
+- **Pins de tag-objeto → SHAs de commit (A17):** três actions estavam
+  fixadas pelo SHA do OBJETO DA TAG anotada (não do commit), o que
+  quebrava a geração do `actions.lock` (a API devolve 422 para o SHA
+  da tag): `Swatinem/rust-cache` v2 (`e9d7b9f…` → commit `d1527c8f…`),
+  `aquasecurity/trivy-action` v0.36.0 (`a9c7b0f…` → commit `ed142fd…`,
+  o mesmo dos outros repos) e `github/codeql-action/upload-sarif` v4
+  (`bf58c2a…` → commit `915412f…`). Mesma versão, mesmo código — só o
+  pin passou a apontar para o commit que a tag já apontava.
 - **A32 (Node 20 → 22):** `node-version: 22` nos 3 jobs do CI e
   `engines: >=22.12` no `package.json`. Não há Dockerfile.
 - **Dependabot (6 MEDIUM → 1):** vitest 4.1.8 → 4.1.12 (fecha os
