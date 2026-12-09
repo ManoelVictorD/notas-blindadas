@@ -19,8 +19,8 @@ use aes_gcm::aead::{Aead, KeyInit, Payload};
 use aes_gcm::{Aes256Gcm, Key, Nonce};
 use argon2::{Argon2, Params};
 use base64::{engine::general_purpose::STANDARD as B64, Engine};
-use rand::RngCore;
 use rand::rngs::OsRng;
+use rand::RngCore;
 use zeroize::Zeroizing;
 
 /// Tamanho da chave derivada: 32 bytes = AES-256.
