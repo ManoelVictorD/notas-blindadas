@@ -15,11 +15,12 @@
 //! A chave mestra vive só na memória (envolvida em `Zeroizing`) e é apagada
 //! no travamento. Nenhuma função deste módulo registra nada em log.
 
-use aes_gcm::aead::{Aead, KeyInit, OsRng, Payload};
+use aes_gcm::aead::{Aead, KeyInit, Payload};
 use aes_gcm::{Aes256Gcm, Key, Nonce};
 use argon2::{Argon2, Params};
 use base64::{engine::general_purpose::STANDARD as B64, Engine};
 use rand::RngCore;
+use rand::rngs::OsRng;
 use zeroize::Zeroizing;
 
 /// Tamanho da chave derivada: 32 bytes = AES-256.
@@ -93,9 +94,9 @@ pub fn derive_key(
 /// Cifra o verificador com a chave derivada. O resultado (base64) é o que
 /// fica guardado no arquivo do cofre.
 pub fn make_verifier(key: &[u8; KEY_LEN]) -> Result<String, CryptoError> {
-    let key_arr = Key::<Aes256Gcm>::try_from(key).map_err(|_| CryptoError::Encrypt)?;
+    let key_arr = Key::<Aes256Gcm>::try_from(key.as_slice()).map_err(|_| CryptoError::Encrypt)?;
     let cipher = Aes256Gcm::new(&key_arr);
-    let nonce = Nonce::try_from(&VERIFIER_NONCE).map_err(|_| CryptoError::Encrypt)?;
+    let nonce = Nonce::try_from(VERIFIER_NONCE.as_slice()).map_err(|_| CryptoError::Encrypt)?;
     let ct = cipher
         .encrypt(&nonce, VERIFIER_PLAINTEXT)
         .map_err(|_| CryptoError::Encrypt)?;
@@ -107,9 +108,9 @@ pub fn check_verifier(key: &[u8; KEY_LEN], verifier_b64: &str) -> Result<(), Cry
     let ct = B64
         .decode(verifier_b64)
         .map_err(|_| CryptoError::Encoding)?;
-    let key_arr = Key::<Aes256Gcm>::try_from(key).map_err(|_| CryptoError::Encrypt)?;
+    let key_arr = Key::<Aes256Gcm>::try_from(key.as_slice()).map_err(|_| CryptoError::Encrypt)?;
     let cipher = Aes256Gcm::new(&key_arr);
-    let nonce = Nonce::try_from(&VERIFIER_NONCE).map_err(|_| CryptoError::Encrypt)?;
+    let nonce = Nonce::try_from(VERIFIER_NONCE.as_slice()).map_err(|_| CryptoError::Encrypt)?;
     let pt = cipher
         .decrypt(&nonce, ct.as_slice())
         .map_err(|_| CryptoError::Decrypt)?;
@@ -139,9 +140,9 @@ pub fn encrypt_note(
     plaintext: &[u8],
 ) -> Result<Envelope, CryptoError> {
     let nonce_bytes = random_bytes::<NONCE_LEN>();
-    let key_arr = Key::<Aes256Gcm>::try_from(key).map_err(|_| CryptoError::Encrypt)?;
+    let key_arr = Key::<Aes256Gcm>::try_from(key.as_slice()).map_err(|_| CryptoError::Encrypt)?;
     let cipher = Aes256Gcm::new(&key_arr);
-    let nonce = Nonce::try_from(&nonce_bytes).map_err(|_| CryptoError::Encrypt)?;
+    let nonce = Nonce::try_from(nonce_bytes.as_slice()).map_err(|_| CryptoError::Encrypt)?;
     let payload = Payload {
         msg: plaintext,
         aad: id.as_bytes(),
@@ -168,9 +169,9 @@ pub fn decrypt_note(key: &[u8; KEY_LEN], env: &Envelope) -> Result<Vec<u8>, Cryp
     if nonce_bytes.len() != NONCE_LEN {
         return Err(CryptoError::Encoding);
     }
-    let key_arr = Key::<Aes256Gcm>::try_from(key).map_err(|_| CryptoError::Encrypt)?;
+    let key_arr = Key::<Aes256Gcm>::try_from(key.as_slice()).map_err(|_| CryptoError::Encrypt)?;
     let cipher = Aes256Gcm::new(&key_arr);
-    let nonce = Nonce::try_from(&nonce_bytes).map_err(|_| CryptoError::Encrypt)?;
+    let nonce = Nonce::try_from(nonce_bytes.as_slice()).map_err(|_| CryptoError::Encrypt)?;
     let payload = Payload {
         msg: &ct,
         aad: env.id.as_bytes(),
