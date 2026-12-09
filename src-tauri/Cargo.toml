@@ -16,13 +16,13 @@ name = "notas-blindadas"
 path = "src/main.rs"
 
 [build-dependencies]
-# tauri-build NÃO acompanha o número do tauri: a versão 2.7.6 é a que
-# acompanha o tauri 2.12.0 (tauri 2.12.0 depende de tauri-build ^2.7.0;
-# verificado em crates.io em 2026-12-06).
-tauri-build = { version = "=2.7.6", features = [] }
+# tauri-build NÃO acompanha o número do tauri: a versão 2.8.0 é a que
+# acompanha o tauri 2.13.0 (tauri 2.13.0 exige tauri-build ^2.8.0 —
+# verificado em crates.io em 2026-12-08; mesmo par do nota-certa).
+tauri-build = { version = "=2.8.0", features = [] }
 
 [dependencies]
-tauri = { version = "=2.12.0", features = [] }
+tauri = { version = "=2.13.0", features = [] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 # Criptografia: Argon2id (derivação da chave mestra) + AES-256-GCM (por nota).
@@ -31,7 +31,11 @@ aes-gcm = { version = "0.10", features = ["aes"] }
 rand = "0.8"
 zeroize = { version = "1.8", features = ["derive"] }
 base64 = "0.22"
-chrono = { version = "0.4", default-features = false, features = ["clock", "serde"] }
+# Timestamps das notas (created_at/updated_at, RFC 3339 em JSON).
+# jiff é o sucessor mantido do chrono (RUSTSEC-2026-0543: chrono sem
+# manutenção): Timestamp serializa em RFC 3339 byte-idêntico ao formato
+# que o chrono gravava, então cofres existentes continuam legíveis.
+jiff = { version = "0.2", features = ["serde"] }
 uuid = { version = "1.0", features = ["v4"] }
 thiserror = "2.0"
 

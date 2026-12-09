@@ -170,7 +170,7 @@ fn import_backup(path: String, password: String, state: State<AppState>) -> Resu
 
 #[tauri::command]
 fn suggest_backup_path(app: AppHandle) -> String {
-    let date = chrono::Utc::now().format("%Y-%m-%d");
+    let date = jiff::Timestamp::now().strftime("%Y-%m-%d");
     let dir = app
         .path()
         .document_dir()

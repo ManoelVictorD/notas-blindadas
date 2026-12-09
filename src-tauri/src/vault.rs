@@ -20,7 +20,7 @@ use crate::crypto::{
     CryptoError, Envelope, KEY_LEN, SALT_LEN,
 };
 use base64::{engine::general_purpose::STANDARD as B64, Engine};
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::fs;
@@ -109,8 +109,8 @@ pub struct Note {
     pub body: String,
     pub folder: String,
     pub tags: Vec<String>,
-    pub created_at: DateTime<Utc>,
-    pub updated_at: DateTime<Utc>,
+    pub created_at: Timestamp,
+    pub updated_at: Timestamp,
 }
 
 /// Resumo de nota para a lista (sem o corpo — a lista não precisa dele).
@@ -120,7 +120,7 @@ pub struct NoteSummary {
     pub title: String,
     pub folder: String,
     pub tags: Vec<String>,
-    pub updated_at: DateTime<Utc>,
+    pub updated_at: Timestamp,
     /// Prévia do corpo (primeiros 120 caracteres) para a lista.
     pub preview: String,
 }
@@ -556,7 +556,7 @@ impl Vault {
         // é entrada inválida e deve ser rejeitada, não descartada em silêncio.
         let tags: Vec<String> = tags.into_iter().map(|t| t.trim().to_string()).collect();
         validate_note(&title, &body, &folder, &tags)?;
-        let now = Utc::now();
+        let now = Timestamp::now();
         let note = match id {
             Some(existing_id) => {
                 let old = self
