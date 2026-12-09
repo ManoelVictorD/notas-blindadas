@@ -15,11 +15,12 @@
 //! A chave mestra vive só na memória (envolvida em `Zeroizing`) e é apagada
 //! no travamento. Nenhuma função deste módulo registra nada em log.
 
-use aes_gcm::aead::{Aead, KeyInit, OsRng, Payload};
+use aes_gcm::aead::{Aead, KeyInit, Payload};
 use aes_gcm::{Aes256Gcm, Key, Nonce};
 use argon2::{Argon2, Params};
 use base64::{engine::general_purpose::STANDARD as B64, Engine};
-use rand::RngCore;
+use rand::rngs::SysRng;
+use rand::TryRng;
 use zeroize::Zeroizing;
 
 /// Tamanho da chave derivada: 32 bytes = AES-256.
@@ -59,11 +60,15 @@ pub enum CryptoError {
     Encoding,
 }
 
-/// Gera bytes aleatórios seguros.
-pub fn random_bytes<const N: usize>() -> [u8; N] {
+/// Gera bytes aleatórios seguros a partir do RNG do sistema.
+/// No rand 0.10 o `OsRng` virou `SysRng` (fallible): a falha do RNG do SO
+/// é propagada como erro em vez de pânico silencioso.
+pub fn random_bytes<const N: usize>() -> Result<[u8; N], CryptoError> {
     let mut buf = [0u8; N];
-    OsRng.fill_bytes(&mut buf);
-    buf
+    SysRng
+        .try_fill_bytes(&mut buf)
+        .map_err(|_| CryptoError::Encrypt)?;
+    Ok(buf)
 }
 
 /// Deriva a chave mestra (32 bytes) da senha com Argon2id.
@@ -136,7 +141,7 @@ pub fn encrypt_note(
     id: &str,
     plaintext: &[u8],
 ) -> Result<Envelope, CryptoError> {
-    let nonce_bytes = random_bytes::<NONCE_LEN>();
+    let nonce_bytes = random_bytes::<NONCE_LEN>()?;
     let cipher = Aes256Gcm::new(Key::<Aes256Gcm>::from_slice(key));
     let nonce = Nonce::from_slice(&nonce_bytes);
     let payload = Payload {
