@@ -416,7 +416,7 @@ impl Vault {
         if self.exists() {
             return Err(VaultError::AlreadyExists);
         }
-        let salt = random_bytes::<SALT_LEN>();
+        let salt = random_bytes::<SALT_LEN>().map_err(|_| VaultError::Crypto)?;
         let key = derive_key(password.as_bytes(), &salt)?;
         let verifier = make_verifier(&key)?;
         let file = VaultFile {
@@ -647,7 +647,7 @@ impl Vault {
         let old_key = derive_key(old_password.as_bytes(), &old_salt)?;
         check_verifier(&old_key, &file.verifier_b64)
             .map_err(|_| VaultError::WrongPasswordOrCorrupt)?;
-        let new_salt = random_bytes::<SALT_LEN>();
+        let new_salt = random_bytes::<SALT_LEN>().map_err(|_| VaultError::Crypto)?;
         let new_key = derive_key(new_password.as_bytes(), &new_salt)?;
         self.salt = Some(new_salt);
         self.key = Some(new_key);
