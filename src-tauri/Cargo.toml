@@ -30,7 +30,7 @@ argon2 = "0.5"
 aes-gcm = { version = "0.10", features = ["aes"] }
 rand = "0.8"
 zeroize = { version = "1.8", features = ["derive"] }
-base64 = "0.22"
+base64 = "0.23"
 # Timestamps das notas (created_at/updated_at, RFC 3339 em JSON).
 # jiff é o sucessor mantido do chrono (RUSTSEC-2026-0543: chrono sem
 # manutenção): Timestamp serializa em RFC 3339 byte-idêntico ao formato
