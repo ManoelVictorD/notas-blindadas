@@ -6,6 +6,9 @@
 # Todas as Actions de terceiros são fixadas por SHA (baseline A17) — os
 # SHAs foram verificados na API do GitHub em 2026-12-07 e o Dependabot
 # propõe PR quando sai versão nova.
+# Pin do dtolnay/rust-toolchain em 'master' (10/12/2026): a branch 'stable'
+# upstream é force-pushed — o SHA pinado nela saiu da branch e quebrou a
+# verificação do lockfile no setup do job (macOS). SHA em 'master' é durável.
 name: CI
 
 on:
@@ -46,7 +49,7 @@ jobs:
           cache: npm
 
       - name: Setup Rust estável
-        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         with:
           components: clippy, rustfmt
 
@@ -90,7 +93,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup Rust estável
-        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
 
       - name: cargo audit (RustSec)
         uses: rustsec/audit-check@69366f33c96575abad1ee0dba8212993eecbe998 # v2.0.0
@@ -177,7 +180,7 @@ jobs:
           cache: npm
 
       - name: Setup Rust estável
-        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
 
       - name: Cache do Cargo
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
