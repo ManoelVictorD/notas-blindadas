@@ -159,3 +159,10 @@ Vetores tentados contra o cofre (código em `src-tauri/src/crypto.rs` e
   em todos os checkouts) e `excessive-permissions`
   (`security-events: write` → job `semgrep`, `checks: write` → job
   `audit`; o Trivy não envia SARIF, só imprime a tabela).
+
+## Canary token (A49)
+
+- **Status: PLANTADA 11/12/2026.** URL: http://canarytokens.com/traffic/tags/images/l77k0q5h4kj0e60b1jvzgp4rc/submit.aspx — alerta para victorduarterabelo@gmail.com (tipo URL, nunca credencial).
+- **Como foi plantada:** token do tipo URL gerado em canarytokens.org em 11/12/2026, com o memo `notas-blindadas-readme`; URL colada no README (seção Segurança) e registrada aqui.
+- **Gatilho de revisita:** se o alerta não chegar num teste de disparo, revisar o token no canarytokens.org.
+- **NUNCA plantar canary do tipo credencial** (chave falsa): ela tripularia o A1 (Gitleaks) e enfraqueceria a detecção de segredos reais.

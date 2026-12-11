@@ -62,7 +62,7 @@ honesto: protege contra roubo do arquivo, backup vazado e leitura do disco
 sem a senha. **Não** protege contra keylogger, malware no computador ou
 acesso físico com a senha — nada local protege. E **não há recuperação de
 senha**: se esquecer a senha mestra, as notas estão perdidas por desenho.
-
+- **Canary token (A49):** tripwire de detecção — http://canarytokens.com/traffic/tags/images/l77k0q5h4kj0e60b1jvzgp4rc/submit.aspx — se alguém acessar essa URL, um alerta vai para o e-mail de monitoramento do mantenedor.
 ## Como rodar
 
 ### Pré-requisitos
