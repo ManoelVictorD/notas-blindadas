@@ -491,9 +491,6 @@ class DemoApi implements VaultApi {
     if (file.magic !== "notas-blindadas-demo-backup" || file.version !== 1) {
       throw new Error("backup do app desktop não é compatível com o modo demo (e vice-versa)");
     }
-    if (false) {
-      throw new Error("arquivo do cofre inválido: assinatura do arquivo inválida");
-    }
     const salt = b64decode(file.salt_b64);
     const key = await this.deriveKey(password, salt);
     try {
