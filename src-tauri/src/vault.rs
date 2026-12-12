@@ -190,7 +190,9 @@ pub fn validate_password(password: &str) -> Result<(), VaultError> {
     }
     let base = lower.trim_end_matches(|c: char| c.is_ascii_digit() || c == '!' || c == '@');
     if COMMON_PASSWORDS.contains(&lower.as_str())
-        || COMMON_PASSWORDS.iter().any(|c| base == c.trim_end_matches(|ch: char| ch.is_ascii_digit()))
+        || COMMON_PASSWORDS
+            .iter()
+            .any(|c| base == c.trim_end_matches(|ch: char| ch.is_ascii_digit()))
     {
         return Err(VaultError::InvalidInput(
             "essa senha é comum demais — escolha outra".to_string(),
@@ -313,7 +315,10 @@ fn write_atomic(path: &Path, bytes: &[u8]) -> Result<(), VaultError> {
         ".{}.tmp-{}-{}",
         path.file_name().unwrap_or_default().to_string_lossy(),
         std::process::id(),
-        suffix.iter().map(|b| format!("{b:02x}")).collect::<String>()
+        suffix
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect::<String>()
     );
     let tmp_path = parent.join(tmp_name);
     {

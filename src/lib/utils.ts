@@ -8,7 +8,8 @@ export const MAX_TAGS = 20;
 export const MAX_TAG_CHARS = 40;
 
 /** Validação da senha mestra no cliente (o Rust revalida — nunca confiar só no cliente). */
-const COMMON_PASSWORDS = [
+// Lista pública de senhas comuns recusadas — não é segredo.
+const COMMON_PASSWORDS = [ // gitleaks:allow
   "123456789012", "senha123456", "password1234", "qwerty123456",
   "admin12345678", "notasblindadas", "master123456", "segredo12345",
 ];
