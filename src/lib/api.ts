@@ -10,6 +10,7 @@
 //   notas reais.
 
 import { invoke } from "@tauri-apps/api/core";
+import { validateNoteClient, validatePasswordClient } from "./utils";
 
 export interface Note {
   id: string;
@@ -194,7 +195,7 @@ class DemoApi implements VaultApi {
     if (!raw) return null;
     try {
       const parsed = JSON.parse(raw) as DemoVaultFile;
-      if (parsed.magic !== "notas-blindadas-backup" || parsed.version !== 1) return null;
+      if (parsed.magic !== "notas-blindadas-demo-backup" || parsed.version !== 1) return null;
       return parsed;
     } catch {
       return null;
@@ -222,18 +223,23 @@ class DemoApi implements VaultApi {
     );
   }
 
-  private async persist() {
-    if (!this.key || !this.salt) throw new Error("cofre travado — destrave antes de continuar");
+  private async encryptNotes(key: CryptoKey, notes: Map<string, Note>): Promise<DemoEnvelope[]> {
     const envelopes: DemoEnvelope[] = [];
-    for (const note of this.notes.values()) {
+    for (const note of notes.values()) {
       const nonce = randomBytes(12);
       const ct = await crypto.subtle.encrypt(
         { name: "AES-GCM", iv: nonce as BufferSource, additionalData: new TextEncoder().encode(note.id) },
-        this.key,
+        key,
         new TextEncoder().encode(JSON.stringify(note)),
       );
       envelopes.push({ id: note.id, nonce_b64: b64encode(nonce), ciphertext_b64: b64encode(ct) });
     }
+    return envelopes;
+  }
+
+  private async persist(notes: Map<string, Note> = this.notes) {
+    if (!this.key || !this.salt) throw new Error("cofre travado — destrave antes de continuar");
+    const envelopes = await this.encryptNotes(this.key, notes);
     const file = this.readFile();
     if (!file) throw new Error("cofre não encontrado");
     this.writeFile({ ...file, notes: envelopes });
@@ -250,6 +256,8 @@ class DemoApi implements VaultApi {
   }
 
   async createVault(password: string): Promise<void> {
+    const pwError = validatePasswordClient(password);
+    if (pwError) throw new Error(pwError);
     if (this.readFile()) throw new Error("cofre já existe neste local");
     const salt = randomBytes(16);
     const key = await this.deriveKey(password, salt);
@@ -260,7 +268,7 @@ class DemoApi implements VaultApi {
       new TextEncoder().encode(DEMO_VERIFIER_TEXT),
     );
     this.writeFile({
-      magic: "notas-blindadas-backup",
+      magic: "notas-blindadas-demo-backup",
       version: 1,
       salt_b64: b64encode(salt),
       verifier_b64: b64encode(ct),
@@ -272,7 +280,19 @@ class DemoApi implements VaultApi {
     this.notes = new Map();
   }
 
+  private lastFailedAt = 0;
+
+  private checkThrottle() {
+    if (this.failedAttempts > 5) {
+      const waitMs = Math.min(60, 2 ** (this.failedAttempts - 5)) * 1000;
+      if (Date.now() - this.lastFailedAt < waitMs) {
+        throw new Error("muitas tentativas — aguarde alguns segundos");
+      }
+    }
+  }
+
   async unlock(password: string): Promise<number> {
+    this.checkThrottle();
     const file = this.readFile();
     if (!file) throw new Error("nenhum cofre neste local");
     const salt = b64decode(file.salt_b64);
@@ -288,6 +308,7 @@ class DemoApi implements VaultApi {
       }
     } catch {
       this.failedAttempts += 1;
+      this.lastFailedAt = Date.now();
       throw new Error("senha incorreta ou cofre corrompido");
     }
     const notes = new Map<string, Note>();
@@ -302,6 +323,12 @@ class DemoApi implements VaultApi {
         b64decode(env.ciphertext_b64) as BufferSource,
       );
       const note = JSON.parse(new TextDecoder().decode(pt)) as Note;
+      if (note.id !== env.id || notes.has(note.id)) {
+        throw new Error("senha incorreta ou cofre corrompido");
+      }
+      if (validateNoteClient(note.title, note.body, note.tags)) {
+        throw new Error("senha incorreta ou cofre corrompido");
+      }
       notes.set(note.id, note);
     }
     this.key = key;
@@ -360,6 +387,8 @@ class DemoApi implements VaultApi {
 
   async saveNote(input: SaveNoteInput): Promise<Note> {
     this.requireUnlocked();
+    const noteError = validateNoteClient(input.title, input.body, input.tags);
+    if (noteError) throw new Error(noteError);
     const now = new Date().toISOString();
     const note: Note = input.id && this.notes.has(input.id)
       ? { ...this.notes.get(input.id)!, ...input, id: input.id, updated_at: now }
@@ -372,15 +401,19 @@ class DemoApi implements VaultApi {
           created_at: now,
           updated_at: now,
         };
-    this.notes.set(note.id, note);
-    await this.persist();
+    const novo = new Map(this.notes);
+    novo.set(note.id, note);
+    await this.persist(novo);
+    this.notes = novo;
     return { ...note };
   }
 
   async deleteNote(id: string): Promise<void> {
     this.requireUnlocked();
-    if (!this.notes.delete(id)) throw new Error("nota não encontrada");
-    await this.persist();
+    const novo = new Map(this.notes);
+    if (!novo.delete(id)) throw new Error("nota não encontrada");
+    await this.persist(novo);
+    this.notes = novo;
   }
 
   async folders(): Promise<string[]> {
@@ -395,6 +428,9 @@ class DemoApi implements VaultApi {
 
   async changePassword(oldPassword: string, newPassword: string): Promise<void> {
     this.requireUnlocked();
+    this.checkThrottle();
+    const pwError = validatePasswordClient(newPassword);
+    if (pwError) throw new Error(pwError);
     const file = this.readFile();
     if (!file) throw new Error("nenhum cofre neste local");
     const salt = b64decode(file.salt_b64);
@@ -416,15 +452,19 @@ class DemoApi implements VaultApi {
       newKey,
       new TextEncoder().encode(DEMO_VERIFIER_TEXT),
     );
-    this.key = newKey;
-    this.salt = newSalt;
+    // Re-cifra tudo em memória e grava o arquivo completo numa escrita só:
+    // falha no meio não deixa verificador novo com notas na chave antiga.
+    const envelopes = await this.encryptNotes(newKey, this.notes);
     this.writeFile({
       ...file,
       salt_b64: b64encode(newSalt),
       verifier_b64: b64encode(ct),
       verifier_nonce_b64: b64encode(nonce),
+      notes: envelopes,
     });
-    await this.persist();
+    this.key = newKey;
+    this.salt = newSalt;
+    this.failedAttempts = 0;
   }
 
   async exportBackup(): Promise<string> {
@@ -448,7 +488,10 @@ class DemoApi implements VaultApi {
 
   async importBackupText(text: string, password: string): Promise<number> {
     const file = JSON.parse(text) as DemoVaultFile;
-    if (file.magic !== "notas-blindadas-backup" || file.version !== 1) {
+    if (file.magic !== "notas-blindadas-demo-backup" || file.version !== 1) {
+      throw new Error("backup do app desktop não é compatível com o modo demo (e vice-versa)");
+    }
+    if (false) {
       throw new Error("arquivo do cofre inválido: assinatura do arquivo inválida");
     }
     const salt = b64decode(file.salt_b64);
@@ -491,7 +534,10 @@ class DemoApi implements VaultApi {
   async getSettings(): Promise<Settings> {
     try {
       const raw = localStorage.getItem(DEMO_SETTINGS_KEY);
-      if (raw) return JSON.parse(raw) as Settings;
+      if (raw) {
+        const parsed = JSON.parse(raw) as Settings;
+        return { auto_lock_minutes: Math.min(Math.max(0, parsed.auto_lock_minutes || 0), 480) };
+      }
     } catch {
       // ignora e usa o padrão
     }

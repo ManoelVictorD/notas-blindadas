@@ -8,12 +8,21 @@ export const MAX_TAGS = 20;
 export const MAX_TAG_CHARS = 40;
 
 /** Validação da senha mestra no cliente (o Rust revalida — nunca confiar só no cliente). */
+const COMMON_PASSWORDS = [
+  "123456789012", "senha123456", "password1234", "qwerty123456",
+  "admin12345678", "notasblindadas", "master123456", "segredo12345",
+];
+
 export function validatePasswordClient(password: string): string | null {
-  if (password.length < MIN_PASSWORD_CHARS) {
+  const chars = [...password]; // code points, igual ao Rust (chars().count())
+  if (chars.length < MIN_PASSWORD_CHARS) {
     return `A senha mestra precisa de pelo menos ${MIN_PASSWORD_CHARS} caracteres.`;
   }
-  if (password.length > 256) {
+  if (chars.length > 256) {
     return "A senha mestra tem no máximo 256 caracteres.";
+  }
+  if (chars.every((c) => c === chars[0]) || COMMON_PASSWORDS.includes(password.toLowerCase())) {
+    return "Essa senha é comum demais — escolha outra.";
   }
   return null;
 }

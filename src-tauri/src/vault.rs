@@ -178,7 +178,20 @@ pub fn validate_password(password: &str) -> Result<(), VaultError> {
         ));
     }
     let lower = password.to_lowercase();
-    if COMMON_PASSWORDS.contains(&lower.as_str()) {
+    // Repetição de um mesmo caractere ou sequência óbvia não é senha forte.
+    let chars: Vec<char> = password.chars().collect();
+    if chars.iter().all(|c| *c == chars[0])
+        || password == "abcdefghijkl"
+        || password == "123456789012"
+    {
+        return Err(VaultError::InvalidInput(
+            "essa senha é comum demais — escolha outra".to_string(),
+        ));
+    }
+    let base = lower.trim_end_matches(|c: char| c.is_ascii_digit() || c == '!' || c == '@');
+    if COMMON_PASSWORDS.contains(&lower.as_str())
+        || COMMON_PASSWORDS.iter().any(|c| base == c.trim_end_matches(|ch: char| ch.is_ascii_digit()))
+    {
         return Err(VaultError::InvalidInput(
             "essa senha é comum demais — escolha outra".to_string(),
         ));
@@ -293,21 +306,41 @@ fn write_atomic(path: &Path, bytes: &[u8]) -> Result<(), VaultError> {
         .parent()
         .ok_or_else(|| VaultError::Io("caminho do cofre sem diretório".to_string()))?;
     fs::create_dir_all(parent)?;
+    // Temp com nome aleatório, create_new (não segue symlink pré-plantado)
+    // e 0600 no Unix: o cofre nunca nasce legível por outros usuários.
+    let suffix = random_bytes::<8>().map_err(|_| VaultError::Crypto)?;
     let tmp_name = format!(
-        ".{}.tmp-{}",
+        ".{}.tmp-{}-{}",
         path.file_name().unwrap_or_default().to_string_lossy(),
-        std::process::id()
+        std::process::id(),
+        suffix.iter().map(|b| format!("{b:02x}")).collect::<String>()
     );
     let tmp_path = parent.join(tmp_name);
-    fs::write(&tmp_path, bytes)?;
-    // Sincroniza o arquivo antes de renomear (durabilidade em queda de energia).
-    if let Ok(f) = fs::File::open(&tmp_path) {
-        let _ = f.sync_all();
+    {
+        let mut opts = fs::OpenOptions::new();
+        opts.write(true).create_new(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            opts.mode(0o600);
+        }
+        let mut f = opts.open(&tmp_path)?;
+        use std::io::Write;
+        f.write_all(bytes)?;
+        f.sync_all()?;
     }
     fs::rename(&tmp_path, path).map_err(|e| {
         let _ = fs::remove_file(&tmp_path);
         VaultError::Io(e.to_string())
     })?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = fs::set_permissions(path, fs::Permissions::from_mode(0o600));
+        if let Ok(dir) = fs::File::open(parent) {
+            let _ = dir.sync_all();
+        }
+    }
     Ok(())
 }
 
@@ -326,10 +359,11 @@ pub struct Vault {
 
 impl Vault {
     pub fn new(path: PathBuf, settings_path: PathBuf) -> Self {
-        let settings = fs::read_to_string(&settings_path)
+        let mut settings = fs::read_to_string(&settings_path)
             .ok()
             .and_then(|s| serde_json::from_str::<Settings>(&s).ok())
             .unwrap_or_default();
+        settings.auto_lock_minutes = settings.auto_lock_minutes.min(480);
         Self {
             path,
             settings_path,
@@ -466,7 +500,11 @@ impl Vault {
             if note.id != env.id {
                 return Err(VaultError::WrongPasswordOrCorrupt);
             }
-            notes.insert(note.id.clone(), note);
+            validate_note(&note.title, &note.body, &note.folder, &note.tags)
+                .map_err(|_| VaultError::WrongPasswordOrCorrupt)?;
+            if notes.insert(note.id.clone(), note).is_some() {
+                return Err(VaultError::WrongPasswordOrCorrupt);
+            }
         }
         self.salt = Some(salt);
         self.key = Some(key);
@@ -487,8 +525,17 @@ impl Vault {
     fn persist(&self) -> Result<(), VaultError> {
         let key = self.key.as_ref().ok_or(VaultError::Locked)?;
         let salt = self.salt.ok_or(VaultError::Locked)?;
-        let mut envelopes = Vec::with_capacity(self.notes.len());
-        let mut notes: Vec<&Note> = self.notes.values().collect();
+        self.persist_with(key, salt, &self.notes)
+    }
+
+    fn persist_with(
+        &self,
+        key: &Zeroizing<[u8; KEY_LEN]>,
+        salt: [u8; SALT_LEN],
+        notes_map: &HashMap<String, Note>,
+    ) -> Result<(), VaultError> {
+        let mut envelopes = Vec::with_capacity(notes_map.len());
+        let mut notes: Vec<&Note> = notes_map.values().collect();
         notes.sort_by(|a, b| a.id.cmp(&b.id)); // ordem determinística no arquivo
         for note in notes {
             let pt = serde_json::to_vec(note).map_err(|_| VaultError::Crypto)?;
@@ -502,6 +549,13 @@ impl Vault {
             notes: envelopes,
         };
         let bytes = serde_json::to_vec(&file).map_err(|_| VaultError::Crypto)?;
+        // Nunca gravar um cofre maior do que o próprio unlock aceita:
+        // isso trancaria o usuário fora dos próprios dados.
+        if bytes.len() as u64 > MAX_VAULT_FILE_BYTES {
+            return Err(VaultError::Limit(
+                "o cofre excederia 64 MiB — apague notas grandes antes de salvar".to_string(),
+            ));
+        }
         write_atomic(&self.path, &bytes)
     }
 
@@ -590,18 +644,26 @@ impl Vault {
                 }
             }
         };
-        self.notes.insert(note.id.clone(), note.clone());
-        self.persist()?;
+        let mut novo_estado = self.notes.clone();
+        novo_estado.insert(note.id.clone(), note.clone());
+        let key = self.key.as_ref().ok_or(VaultError::Locked)?;
+        let salt = self.salt.ok_or(VaultError::Locked)?;
+        self.persist_with(key, salt, &novo_estado)?;
+        self.notes = novo_estado;
         self.touch();
         Ok(note)
     }
 
     pub fn delete_note(&mut self, id: &str) -> Result<(), VaultError> {
         self.require_unlocked()?;
-        if self.notes.remove(id).is_none() {
+        let mut novo_estado = self.notes.clone();
+        if novo_estado.remove(id).is_none() {
             return Err(VaultError::NoteNotFound);
         }
-        self.persist()?;
+        let key = self.key.as_ref().ok_or(VaultError::Locked)?;
+        let salt = self.salt.ok_or(VaultError::Locked)?;
+        self.persist_with(key, salt, &novo_estado)?;
+        self.notes = novo_estado;
         self.touch();
         Ok(())
     }
@@ -637,6 +699,7 @@ impl Vault {
         new_password: &str,
     ) -> Result<(), VaultError> {
         self.require_unlocked()?;
+        self.check_throttle()?;
         validate_password(new_password)?;
         // Confere a senha atual contra o verificador em disco.
         let bytes = fs::read(&self.path)?;
@@ -645,13 +708,19 @@ impl Vault {
         let mut old_salt = [0u8; SALT_LEN];
         old_salt.copy_from_slice(&salt_vec);
         let old_key = derive_key(old_password.as_bytes(), &old_salt)?;
-        check_verifier(&old_key, &file.verifier_b64)
-            .map_err(|_| VaultError::WrongPasswordOrCorrupt)?;
+        if check_verifier(&old_key, &file.verifier_b64).is_err() {
+            self.failed_attempts += 1;
+            self.last_failed_at = Some(Instant::now());
+            return Err(VaultError::WrongPasswordOrCorrupt);
+        }
         let new_salt = random_bytes::<SALT_LEN>().map_err(|_| VaultError::Crypto)?;
         let new_key = derive_key(new_password.as_bytes(), &new_salt)?;
+        // Só troca a memória depois de persistir com a chave nova.
+        self.persist_with(&new_key, new_salt, &self.notes)?;
         self.salt = Some(new_salt);
         self.key = Some(new_key);
-        self.persist()?;
+        self.failed_attempts = 0;
+        self.last_failed_at = None;
         self.touch();
         Ok(())
     }
@@ -684,17 +753,23 @@ impl Vault {
     /// de validar o arquivo E a senha do backup. Falha fechada: se a senha
     /// estiver errada ou o arquivo corrompido, o cofre atual fica intacto.
     pub fn import_backup(&mut self, src: &Path, password: &str) -> Result<usize, VaultError> {
+        self.check_throttle()?;
         validate_backup_path(src)?;
         if !src.exists() {
             return Err(VaultError::NotFound);
         }
+        validate_vault_file_size(src)?;
         let bytes = fs::read(src).map_err(|e| VaultError::Io(e.to_string()))?;
         let file = parse_vault_file(&bytes)?;
         let salt_vec = B64.decode(&file.salt_b64).map_err(|_| VaultError::Crypto)?;
         let mut salt = [0u8; SALT_LEN];
         salt.copy_from_slice(&salt_vec);
         let key = derive_key(password.as_bytes(), &salt)?;
-        check_verifier(&key, &file.verifier_b64).map_err(|_| VaultError::WrongPasswordOrCorrupt)?;
+        if check_verifier(&key, &file.verifier_b64).is_err() {
+            self.failed_attempts += 1;
+            self.last_failed_at = Some(Instant::now());
+            return Err(VaultError::WrongPasswordOrCorrupt);
+        }
         let mut notes = HashMap::new();
         for env in &file.notes {
             let pt = decrypt_note(&key, env).map_err(|_| VaultError::WrongPasswordOrCorrupt)?;
@@ -703,7 +778,11 @@ impl Vault {
             if note.id != env.id {
                 return Err(VaultError::WrongPasswordOrCorrupt);
             }
-            notes.insert(note.id.clone(), note);
+            validate_note(&note.title, &note.body, &note.folder, &note.tags)
+                .map_err(|_| VaultError::WrongPasswordOrCorrupt)?;
+            if notes.insert(note.id.clone(), note).is_some() {
+                return Err(VaultError::WrongPasswordOrCorrupt);
+            }
         }
         // Tudo validado: só agora substitui o cofre.
         write_atomic(&self.path, &bytes)?;
