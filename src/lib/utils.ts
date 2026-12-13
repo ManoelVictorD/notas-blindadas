@@ -10,10 +10,10 @@ export const MAX_TAG_CHARS = 40;
 /** Validação da senha mestra no cliente (o Rust revalida — nunca confiar só no cliente). */
 // Lista pública de senhas comuns recusadas — não é segredo.
 const COMMON_PASSWORDS = [ // gitleaks:allow — mesma lista do Rust (vault.rs)
-  "123456789012", "1234567890123", "senha123456", "senha12345678",
-  "password1234", "qwerty123456", "admin12345678", "1234567890ab",
-  "notasblindadas", "master123456", "segredo12345", "cofre12345678",
-  "brasil123456", "manoel123456",
+  "123456789012", "1234567890123", "senha123456", "senha12345678", // gitleaks:allow
+  "password1234", "qwerty123456", "admin12345678", "1234567890ab", // gitleaks:allow
+  "notasblindadas", "master123456", "segredo12345", "cofre12345678", // gitleaks:allow
+  "brasil123456", "manoel123456", // gitleaks:allow
 ];
 
 export function validatePasswordClient(password: string): string | null {
