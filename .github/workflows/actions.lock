@@ -17,6 +17,9 @@ workflows:
         - 'rustsec/audit-check@69366f33c96575abad1ee0dba8212993eecbe998'
         - 'swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0'
         - 'zizmorcore/zizmor-action@bd12b495c90993a4301c73398142281a61499af3'
+    '.github/workflows/fuzz.yml':
+        - 'actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09'
+        - 'actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce'
     '.github/workflows/pre-commit.yml':
         - 'actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8'
         - 'pre-commit/action@2c7b3805fd2a0fd8c1884dcaebf91fc102a13ecd'
