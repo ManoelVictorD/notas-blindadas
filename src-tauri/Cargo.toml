@@ -35,7 +35,7 @@ base64 = "0.22"
 # jiff é o sucessor mantido do chrono (RUSTSEC-2026-0543: chrono sem
 # manutenção): Timestamp serializa em RFC 3339 byte-idêntico ao formato
 # que o chrono gravava, então cofres existentes continuam legíveis.
-jiff = { version = "0.2", features = ["serde"] }
+jiff = { version = "1.1", features = ["serde"] }
 uuid = { version = "1.0", features = ["v4"] }
 thiserror = "2.0"
 
