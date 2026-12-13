@@ -23,8 +23,11 @@ describe("vetores 1–2: senha mestra hostil", () => {
   it("senha vazia e com 11 caracteres são recusadas; 12 e 256 passam", () => {
     expect(validatePasswordClient("")).not.toBeNull();
     expect(validatePasswordClient("onze-caract")).not.toBeNull();
-    expect(validatePasswordClient("doze-caracter")).toBeNull();
-    expect(validatePasswordClient("s".repeat(256))).toBeNull();
+    expect(validatePasswordClient("cofre-forte1")).toBeNull(); // 12 caracteres
+    expect(validatePasswordClient("Ab3!xY9z".repeat(32))).toBeNull(); // 256 caracteres
+    // Senha comum ou repetida e recusada mesmo com tamanho valido.
+    expect(validatePasswordClient("senha123456")).not.toBeNull();
+    expect(validatePasswordClient("s".repeat(256))).not.toBeNull();
   });
 
   it("senha com 257 ou 10.000 caracteres é recusada, sem travar", () => {
