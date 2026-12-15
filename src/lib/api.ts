@@ -196,6 +196,7 @@ class DemoApi implements VaultApi {
     try {
       const parsed = JSON.parse(raw) as DemoVaultFile;
       if (parsed.magic !== "notas-blindadas-demo-backup" || parsed.version !== 1) return null;
+      if (!Array.isArray(parsed.notes) || parsed.notes.length > 5000) return null;
       return parsed;
     } catch {
       return null;
@@ -487,7 +488,13 @@ class DemoApi implements VaultApi {
   }
 
   async importBackupText(text: string, password: string): Promise<number> {
+    if (text.length > 64 * 1024 * 1024) {
+      throw new Error("backup grande demais (limite de 64 MiB)");
+    }
     const file = JSON.parse(text) as DemoVaultFile;
+    if (!Array.isArray(file.notes) || file.notes.length > 5000) {
+      throw new Error("backup inválido: número de notas fora do limite");
+    }
     if (file.magic !== "notas-blindadas-demo-backup" || file.version !== 1) {
       throw new Error("backup do app desktop não é compatível com o modo demo (e vice-versa)");
     }
@@ -515,6 +522,12 @@ class DemoApi implements VaultApi {
         b64decode(env.ciphertext_b64) as BufferSource,
       );
       const note = JSON.parse(new TextDecoder().decode(pt)) as Note;
+      if (note.id !== env.id || notes.has(note.id)) {
+        throw new Error("senha incorreta ou cofre corrompido");
+      }
+      if (validateNoteClient(note.title, note.body, note.tags)) {
+        throw new Error("senha incorreta ou cofre corrompido");
+      }
       notes.set(note.id, note);
     }
     this.writeFile(file);

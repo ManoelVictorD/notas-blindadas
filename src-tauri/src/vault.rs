@@ -830,8 +830,11 @@ fn normalize(s: &str) -> String {
         .collect()
 }
 
-/// Validação do caminho de backup (D2): extensão `.nbvault`, sem ser
-/// diretório, sem symlink para fora do esperado, tamanho de nome são.
+/// Validação do caminho de backup (D2): apenas extensão `.nbvault` e
+/// não ser diretório. Symlink do diretório-pai e tamanho de nome NÃO são
+/// checados aqui — o caminho é escolha explícita do usuário local e a
+/// escrita é atômica 0600 (ver exportação); comentário corrigido na
+/// auditoria quíntupla 15/12 para não prometer controle inexistente.
 fn validate_backup_path(path: &Path) -> Result<(), VaultError> {
     if path.is_dir() {
         return Err(VaultError::InvalidInput(

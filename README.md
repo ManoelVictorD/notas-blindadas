@@ -38,7 +38,7 @@ fica legível no disco. O cofre trava sozinho quando você se afasta. O backup
 3. **Busque** por título, corpo, pasta ou tag — a busca roda em memória,
    sem acento e sem diferenciar maiúscula de minúscula.
 4. **Tranque quando quiser** — ou deixe o travamento automático por
-   inatividade fazer isso (1 a 60 min). Ao travar, a chave sai da memória.
+   inatividade fazer isso (1 a 480 min). Ao travar, a chave sai da memória.
 5. **Exporte o backup** (`.nbvault`): o cofre inteiro, cifrado. Importe em
    outra máquina com a mesma senha mestra.
 
@@ -67,7 +67,7 @@ senha**: se esquecer a senha mestra, as notas estão perdidas por desenho.
 
 ### Pré-requisitos
 
-- Node.js 20+ e npm
+- Node.js 24.24.0+ e npm
 - Rust estável (`rustup`)
 - Linux: `libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf`
   (o CI instala sozinho)
