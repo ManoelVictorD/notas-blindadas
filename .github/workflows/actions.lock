@@ -35,6 +35,9 @@ workflows:
         - 'actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8'
         - 'actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce'
         - 'dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31'
+    '.github/workflows/mutacao.yml':
+        - 'actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09'
+        - 'actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce'
 dependencies:
     'actions/checkout@11d5960a326750d5838078e36cf38b85af677262':
         ref: 'v4.4.0'

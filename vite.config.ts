@@ -10,6 +10,15 @@ export default defineConfig({
     strictPort: true,
   },
   test: {
+    testTimeout: 30000,
+    hookTimeout: 30000,
+    coverage: {
+      provider: 'v8',
+      reporter: ['text', 'json-summary'],
+      include: ['src/lib/**'],
+      thresholds: { statements: 17, branches: 26, functions: 9, lines: 16 },
+    },
+    
     globals: true,
     environment: "jsdom",
     setupFiles: ["./tests/setup.ts"],
