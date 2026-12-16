@@ -1,1 +1,0 @@
-{"root":["./src/App.tsx","./src/main.tsx","./src/components/LockScreen.tsx","./src/lib/api.ts","./src/lib/utils.ts","./tests/LockScreen.test.tsx","./tests/adversario.test.ts","./tests/elevacao-guard.test.ts","./tests/setup.ts","./tests/utils.test.ts","./vite.config.ts"],"version":"5.9.3"}
