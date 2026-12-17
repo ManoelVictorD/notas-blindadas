@@ -12,10 +12,10 @@ nomeado com dono e prazo. Camada com GAP não é conformidade declarada.
 | Integração | evidência | testes de integração/fluxo na suíte do CI |
 | Contrato/API | evidência | schema/validação de entrada testados na suíte |
 | Sistema | evidência | fluxo completo exercitado pela suíte |
-| E2E/UI | GAP | aplicável sem evidência automatizada — dono Pôti, prazo 2026-12-21, re-verificação na auditoria seguinte (regra 23) |
-| Acessibilidade | evidência | axe-core 4.14.1 + playwright-core 1.66.0 em scripts/elevacao-ui.mjs no CI (job elevacao-ui), falha em critical/serious novo ou acima do ratchet |
-| Visual/regressão | evidência | visual-regression com screenshot Playwright vs tests/visual/baseline.png versionada (diff máx 4.5% (teto cross-env: CI mediu 2.663% vs baseline local 0% com a mesma fonte, run 49862955468 em 16/12/2026; redução exige baseline do runner/raster determinístico), fonte determinística versionada em tests/visual/fonte-elevacao*.woff2 injetada só no screenshot — pilha do sistema diferia CI×local) em scripts/elevacao-ui.mjs no CI |
-| Performance | evidência | performance budget em scripts/elevacao-ui.mjs: bytes medidos 235527 (contagem determinística por Content-Length), budget ratchet 279798, load ≤20000ms |
+| E2E/UI | evidência | QA visual real em scripts/qa-visual.mjs (playwright-core + Chromium) no CI (job elevacao-ui): screenshot desktop 1440/tablet 768/mobile 390, zero overflow horizontal, elementos-chave visíveis sem sobreposição grosseira, console-zero (console/pageerror/requestfailed reprovam); estados carregando/vazio/erro renderizados de verdade em tests/estados-ui.test.tsx (App com API mockada, erro de senha com recuperação) |
+| Acessibilidade | evidência | axe-core 4.14.1 + playwright-core 1.66.0 em scripts/qa-visual.mjs no CI (job elevacao-ui), falha em critical/serious novo ou acima do ratchet |
+| Visual/regressão | evidência | visual-regression com screenshot Playwright vs tests/visual/baseline.png versionada (diff máx 4.5% (teto cross-env: CI mediu 2.663% vs baseline local 0% com a mesma fonte, run 49862955468 em 16/12/2026; redução exige baseline do runner/raster determinístico), fonte determinística versionada em tests/visual/fonte-elevacao*.woff2 injetada só no screenshot — pilha do sistema diferia CI×local) em scripts/qa-visual.mjs no CI |
+| Performance | evidência | performance budget em scripts/qa-visual.mjs: bytes medidos 235527 (contagem determinística por Content-Length), budget ratchet 279798, load ≤20000ms |
 | Carga | GAP | aplicável sem evidência automatizada — dono Pôti, prazo 2026-12-21, re-verificação na auditoria seguinte (regra 23); evidência genérica removida na auditoria quíntupla 15/12/2026 (A65) |
 | Estresse | GAP | aplicável sem evidência automatizada — dono Pôti, prazo 2026-12-21, re-verificação na auditoria seguinte (regra 23); evidência genérica removida na auditoria quíntupla 15/12/2026 (A65) |
 | Soak | GAP | aplicável sem evidência automatizada — dono Pôti, prazo 2026-12-21, re-verificação na auditoria seguinte (regra 23); evidência genérica removida na auditoria quíntupla 15/12/2026 (A65) |
@@ -32,7 +32,7 @@ nomeado com dono e prazo. Camada com GAP não é conformidade declarada.
 | Snapshot | evidência | baseline visual versionada em tests/visual/baseline.png + snapshot local sincronizado com .git/HEAD conferido contra o remoto |
 | Compatibilidade | evidência | matriz de 3 sistemas operacionais no CI (.github/workflows/ci.yml) |
 | Dispositivo | GAP | aplicável sem evidência automatizada — dono Pôti, prazo 2026-12-21, re-verificação na auditoria seguinte (regra 23) |
-| Responsivo | GAP | aplicável sem evidência automatizada — dono Pôti, prazo 2026-12-21, re-verificação na auditoria seguinte (regra 23) |
+| Responsivo | evidência | screenshot + asserções de overflow/sobreposição em desktop 1440, tablet 768 e mobile 390 em scripts/qa-visual.mjs no CI (job elevacao-ui) |
 | Offline/PWA | N/A | sem PWA nem site publicado |
 | Migração/dados | GAP | aplicável sem evidência automatizada — dono Pôti, prazo 2026-12-21, re-verificação na auditoria seguinte (regra 23) |
 | Backup/restore | evidência | testes Rust de exportar/importar cofre (src-tauri/src/vault.rs) |
@@ -47,7 +47,7 @@ nomeado com dono e prazo. Camada com GAP não é conformidade declarada.
 | Conformidade LGPD | evidência | THREAT-MODEL + minimização (B7/catálogo linha 29) |
 | Firmware/HIL | N/A | sem firmware/hardware |
 
-GAPs abertos nesta data (dono Pôti, prazo 2026-12-21): E2E/UI, Carga, Estresse, Soak, Spike, Pentest, Property-based, Dispositivo, Responsivo, Migração/dados, Caos/resiliência, Smoke/sanidade, i18n. (Atualizado na elevação onda 8, 16/12/2026: acessibilidade, visual/regressão, performance, mutação e snapshot saíram de GAP com ferramenta real; ver seção da onda.)
+GAPs abertos nesta data (dono Pôti, prazo 2026-12-21): Carga, Estresse, Soak, Spike, Pentest, Property-based, Dispositivo, Migração/dados, Caos/resiliência, Smoke/sanidade, i18n. (Atualizado na auditoria quíntupla 17/12/2026: E2E/UI e Responsivo saíram de GAP com QA visual 3 viewports + console-zero + estados carregando/vazio/erro testados.) (Atualizado na elevação onda 8, 16/12/2026: acessibilidade, visual/regressão, performance, mutação e snapshot saíram de GAP com ferramenta real; ver seção da onda.)
 
 
 ## Elevação onda 8 — 16/12/2026 (piso dos 694, baseline v2.28 A81–A91)

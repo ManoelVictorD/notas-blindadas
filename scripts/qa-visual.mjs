@@ -1,8 +1,16 @@
-// Elevação onda 8 (16/12/2026): axe + visual-regression + performance budget.
-// Uso: node scripts/elevacao-ui.mjs [--update-baseline]
+// QA visual (elevação onda 8, 16/12/2026; auditoria quíntupla 17/12/2026):
+// screenshot real em 3 viewports (desktop 1440, tablet 768, mobile 390) com
+// zero overflow horizontal, elementos-chave visíveis e sem sobreposição
+// grosseira; console-zero (qualquer mensagem de console, pageerror ou
+// requestfailed reprova, em todos os viewports e na página da baseline);
+// axe + visual-regression (baseline 1280x800) + performance budget.
+// Uso: node scripts/qa-visual.mjs [--update-baseline]
+//      QA_SCREENSHOT_DIR=<dir> define onde os screenshots dos 3 viewports
+//      são salvos (padrão: qa-screenshots/, ignorado pelo git).
 // Ferramentas reais e fixadas (devDependencies): axe-core, playwright-core, pngjs.
 // Falha (exit != 0) com violação axe critical/serious, estouro de budget
-// (bytes transferidos ou tempo de load) ou diff visual acima do teto.
+// (bytes transferidos ou tempo de load), diff visual acima do teto,
+// overflow/sobreposição em qualquer viewport ou qualquer saída de console.
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
@@ -66,10 +74,103 @@ const server = createServer((req, res) => {
 await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
 const base = `http://127.0.0.1:${server.address().port}/${ENTRY === "index.html" ? "" : ENTRY}`;
 
+
+// QA responsivo: desktop, tablet e mobile com larguras reais de uso.
+const VIEWPORTS_QA = [
+  { nome: "desktop", width: 1440, height: 900 },
+  { nome: "tablet", width: 768, height: 1024 },
+  { nome: "mobile", width: 390, height: 844 },
+];
+const SHOTS_DIR = process.env.QA_SCREENSHOT_DIR || join(process.cwd(), "qa-screenshots");
+
+// Console-zero: registra toda mensagem de console, erro de página e
+// requisição falhada; qualquer ocorrência reprova o QA (sem allowlist).
+function vigiarConsole(page, rotulo, falhas) {
+  page.on('console', (msg) => falhas.push(`[${rotulo}] console.${msg.type()}: ${msg.text()}`));
+  page.on('pageerror', (err) => falhas.push(`[${rotulo}] pageerror: ${err.message}`));
+  page.on('requestfailed', (req) =>
+    falhas.push(`[${rotulo}] requestfailed: ${req.method()} ${req.url()} (${req.failure()?.errorText ?? "sem detalhe"})`),
+  );
+}
+
+async function qaViewport(browser, viewport, falhasConsole) {
+  const rotulo = `${viewport.nome} ${viewport.width}x${viewport.height}`;
+  const page = await browser.newPage({
+    bypassCSP: true,
+    viewport: { width: viewport.width, height: viewport.height },
+    reducedMotion: "reduce",
+  });
+  vigiarConsole(page, rotulo, falhasConsole);
+  try {
+    await page.goto(base, { waitUntil: "networkidle", timeout: 30000 });
+    await page.waitForSelector(".lock-title", { timeout: 10000 });
+    await page.waitForTimeout(400);
+
+    const relatorio = await page.evaluate(() => {
+      const seletoresChave = [".lock-title", ".lock-sub", "#master-password", 'button[type="submit"]', ".lock-hint"];
+      const elementos = seletoresChave.map((seletor) => {
+        const el = document.querySelector(seletor);
+        if (!el) return { seletor, presente: false };
+        const r = el.getBoundingClientRect();
+        const estilo = getComputedStyle(el);
+        return {
+          seletor,
+          presente: true,
+          visivel: estilo.visibility !== "hidden" && estilo.display !== "none" && r.width > 0 && r.height > 0,
+          x: r.x, y: r.y, width: r.width, height: r.height,
+          direita: r.right, baixo: r.bottom,
+        };
+      });
+      return {
+        innerWidth: window.innerWidth,
+        scrollWidth: Math.max(document.documentElement.scrollWidth, document.body?.scrollWidth ?? 0),
+        elementos,
+      };
+    });
+
+    const problemas = [];
+    if (relatorio.scrollWidth > relatorio.innerWidth) {
+      problemas.push(`overflow horizontal: scrollWidth ${relatorio.scrollWidth} > innerWidth ${relatorio.innerWidth}`);
+    }
+    for (const el of relatorio.elementos) {
+      if (!el.presente) problemas.push(`elemento-chave ausente: ${el.seletor}`);
+      else if (!el.visivel) problemas.push(`elemento-chave invisível: ${el.seletor}`);
+      else if (el.x < -1 || el.direita > viewport.width + 1) {
+        problemas.push(`elemento-chave fora da largura do viewport: ${el.seletor} x=${el.x.toFixed(1)} direita=${el.direita.toFixed(1)} largura=${viewport.width}`);
+      }
+    }
+    const visiveis = relatorio.elementos.filter((el) => el.presente && el.visivel);
+    for (let i = 0; i < visiveis.length; i++) {
+      for (let j = i + 1; j < visiveis.length; j++) {
+        const a = visiveis[i], b = visiveis[j];
+        const sobreX = Math.min(a.direita, b.direita) - Math.max(a.x, b.x);
+        const sobreY = Math.min(a.baixo, b.baixo) - Math.max(a.y, b.y);
+        if (sobreX > 4 && sobreY > 4) {
+          problemas.push(`sobreposição grosseira: ${a.seletor} x ${b.seletor} (${sobreX.toFixed(1)}x${sobreY.toFixed(1)}px)`);
+        }
+      }
+    }
+
+    mkdirSync(SHOTS_DIR, { recursive: true });
+    const shotPath = join(SHOTS_DIR, `qa-visual-${viewport.nome}-${viewport.width}.png`);
+    await page.screenshot({ path: shotPath, fullPage: true, animations: "disabled" });
+    console.log(
+      `qa-visual ${rotulo}: screenshot ${shotPath}, overflowX=${relatorio.scrollWidth - relatorio.innerWidth}px, ` +
+      `elementos-chave ${visiveis.length}/${relatorio.elementos.length} visíveis`,
+    );
+    if (problemas.length) throw new Error(`qa-visual ${rotulo}: ${problemas.join("; ")}`);
+  } finally {
+    await page.close();
+  }
+}
+
 let browser;
 try {
   browser = await chromium.launch({ executablePath: findChrome(), args: ["--no-sandbox"] });
+  const falhasConsole = [];
+  for (const viewport of VIEWPORTS_QA) await qaViewport(browser, viewport, falhasConsole);
   const page = await browser.newPage({ bypassCSP: true, viewport: { width: 1280, height: 800 }, reducedMotion: "reduce" });
+  vigiarConsole(page, "baseline 1280x800", falhasConsole);
   let bytes = 0;
   const vistas = new Set();
   page.on("response", async (response) => {
@@ -136,7 +237,11 @@ try {
     console.log(`visual-regression: diff ${(ratio * 100).toFixed(3)}% (máx ${MAX_DIFF_RATIO * 100}%)`);
     if (ratio > MAX_DIFF_RATIO) throw new Error(`regressão visual: diff ${(ratio * 100).toFixed(2)}% acima do teto`);
   }
-  console.log("elevacao-ui: OK");
+  if (falhasConsole.length) {
+    throw new Error(`console-zero reprovado (${falhasConsole.length}):\n  ${falhasConsole.join("\n  ")}`);
+  }
+  console.log("console-zero: nenhuma mensagem de console, pageerror ou requestfailed em desktop/tablet/mobile/baseline");
+  console.log("qa-visual: OK");
 } finally {
   if (browser) await browser.close();
   server.close();

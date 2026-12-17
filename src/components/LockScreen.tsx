@@ -46,7 +46,7 @@ export default function LockScreen({ mode, hasVault, busy, error, onUnlock, onCr
   }
 
   return (
-    <div className="lock-screen">
+    <main className="lock-screen">
       <div className="lock-card">
         {mode === "demo" && (
           <p className="demo-banner">
@@ -110,6 +110,6 @@ export default function LockScreen({ mode, hasVault, busy, error, onUnlock, onCr
           da sua senha com Argon2id — a senha nunca é guardada.
         </p>
       </div>
-    </div>
+    </main>
   );
 }

@@ -27,3 +27,4 @@ npm-debug.log*
 # Elevação onda 8 (artefatos gerados)
 coverage/
 .stryker-tmp/
+qa-screenshots/

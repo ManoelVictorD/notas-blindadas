@@ -319,9 +319,9 @@ export default function App() {
 
   if (loading) {
     return (
-      <div className="lock-screen">
-        <p style={{ color: "var(--lime)" }}>Abrindo o cofre…</p>
-      </div>
+      <main className="lock-screen">
+        <p role="status" aria-live="polite" style={{ color: "var(--lime)" }}>Abrindo o cofre…</p>
+      </main>
     );
   }
 
@@ -339,7 +339,7 @@ export default function App() {
   }
 
   return (
-    <div className="app">
+    <main className="app">
       {api.mode === "demo" && (
         <div className="demo-strip">
           Modo demonstração no navegador (WebCrypto/PBKDF2) — o app desktop usa Argon2id + AES-256-GCM no Rust.
@@ -703,6 +703,6 @@ export default function App() {
       )}
 
       {toast && <div className={`toast${toast.kind === "error" ? " error" : ""}`}>{toast.message}</div>}
-    </div>
+    </main>
   );
 }
