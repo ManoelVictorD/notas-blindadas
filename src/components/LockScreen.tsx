@@ -58,7 +58,7 @@ export default function LockScreen({ mode, hasVault, busy, error, onUnlock, onCr
         <div className="vault-door" aria-hidden="true">
           <div className="vault-ring" />
           <div className={`vault-dial${spinning ? " spinning" : ""}`}>
-            <span className="vault-keyhole">⚿</span>
+            <span className="vault-keyhole"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="12" cy="10" r="4"/><path d="M12 14v7M9 18h6"/></svg></span>
           </div>
         </div>
         <h1 className="lock-title">

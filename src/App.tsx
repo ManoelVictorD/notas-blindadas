@@ -347,7 +347,7 @@ export default function App() {
       )}
       <header className="app-header">
         <div className="brand">
-          <span className="brand-mark">⚿</span>
+          <span className="brand-mark"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="12" cy="10" r="4"/><path d="M12 14v7M9 18h6"/></svg></span>
           Notas <span>Blindadas</span>
         </div>
         <div className="header-search">
@@ -440,7 +440,7 @@ export default function App() {
         <section className="editor">
           {!draft ? (
             <div className="editor-empty">
-              <span className="big-vault">⚿</span>
+              <span className="big-vault"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="12" cy="10" r="4"/><path d="M12 14v7M9 18h6"/></svg></span>
               <p>
                 <strong>Escolha uma nota</strong> na lista ou crie uma nova.
                 <br />
