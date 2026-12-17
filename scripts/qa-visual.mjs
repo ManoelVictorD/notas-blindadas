@@ -242,6 +242,11 @@ try {
   }
   console.log("console-zero: nenhuma mensagem de console, pageerror ou requestfailed em desktop/tablet/mobile/baseline");
   console.log("qa-visual: OK");
+} catch (erro) {
+  const mensagem = String(erro instanceof Error ? erro.message : erro)
+    .replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A");
+  console.log(`::error title=qa-visual::${mensagem}`);
+  throw erro;
 } finally {
   if (browser) await browser.close();
   server.close();

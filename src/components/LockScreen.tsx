@@ -70,6 +70,7 @@ export default function LockScreen({ mode, hasVault, busy, error, onUnlock, onCr
             : "Crie seu cofre. A senha mestra é a única chave — se esquecê-la, ninguém (nem nós) abre suas notas."}
         </p>
         <form className="lock-form" onSubmit={submit}>
+          <input type="text" name="username" autoComplete="username" value="cofre-local" readOnly hidden aria-hidden="true" tabIndex={-1} />
           <label htmlFor="master-password">
             {hasVault ? "Senha mestra" : "Crie a senha mestra"}
           </label>
