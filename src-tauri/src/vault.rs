@@ -45,8 +45,8 @@ pub const MAX_ATTEMPTS_BEFORE_DELAY: u32 = 5;
 
 #[path = "vault_validacao.rs"]
 mod validacao;
-pub use validacao::{validate_note, validate_password};
 use validacao::{parse_vault_file, validate_vault_file_size, write_atomic};
+pub use validacao::{validate_note, validate_password};
 
 #[cfg(test)]
 #[path = "vault_tests.rs"]
@@ -672,4 +672,3 @@ fn validate_backup_path(path: &Path) -> Result<(), VaultError> {
         )),
     }
 }
-
