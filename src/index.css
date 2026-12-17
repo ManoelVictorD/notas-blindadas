@@ -16,7 +16,7 @@
   --paper: #fafaf9;
   --paper-dim: #f5f5f4;
   --stone: #57534e;
-  --stone-light: #a8a29e;
+  --stone-light: #6d675f; /* AA sobre papel claro (auditoria 17/12: #a8a29e reprovava) */
   --line: #e7e5e4;
   --danger: #b91c1c;
   --radius: 14px;
