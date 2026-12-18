@@ -830,3 +830,12 @@ select {
   text-align: center;
   padding: 6px 12px;
 }
+
+/* ESP-07: breakpoint movel — sem corte no celular. */
+@media (max-width: 640px) {
+  body { font-size: 15px; }
+  main, .layout, .app { flex-direction: column !important; }
+  aside, .sidebar { width: 100% !important; max-height: 40vh; }
+  button, input, select, textarea { min-height: 44px; }
+  table { display: block; overflow-x: auto; }
+}
