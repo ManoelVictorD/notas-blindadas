@@ -186,6 +186,14 @@ pub struct Vault {
     last_failed_at: Option<Instant>,
 }
 
+/// Salt gravado no arquivo do cofre, com tamanho exato validado: arquivo
+/// adulterado com salt curto ou longo reprova fechado, sem panico e sem
+/// valor fixo fluindo para a derivacao (frente C, 19/12/2026).
+fn salt_do_arquivo(file: &VaultFile) -> Result<[u8; SALT_LEN], VaultError> {
+    let salt_vec = B64.decode(&file.salt_b64).map_err(|_| VaultError::Crypto)?;
+    salt_vec.as_slice().try_into().map_err(|_| VaultError::Crypto)
+}
+
 impl Vault {
     pub fn new(path: PathBuf, settings_path: PathBuf) -> Self {
         let mut settings = fs::read_to_string(&settings_path)
@@ -310,9 +318,7 @@ impl Vault {
         validate_vault_file_size(&self.path)?;
         let bytes = fs::read(&self.path)?;
         let file = parse_vault_file(&bytes)?;
-        let salt_vec = B64.decode(&file.salt_b64).map_err(|_| VaultError::Crypto)?;
-        let mut salt = [0u8; SALT_LEN];
-        salt.copy_from_slice(&salt_vec);
+        let salt = salt_do_arquivo(&file)?;
         let key = derive_key(password.as_bytes(), &salt)?;
         if check_verifier(&key, &file.verifier_b64).is_err() {
             self.failed_attempts += 1;
@@ -533,9 +539,7 @@ impl Vault {
         // Confere a senha atual contra o verificador em disco.
         let bytes = fs::read(&self.path)?;
         let file = parse_vault_file(&bytes)?;
-        let salt_vec = B64.decode(&file.salt_b64).map_err(|_| VaultError::Crypto)?;
-        let mut old_salt = [0u8; SALT_LEN];
-        old_salt.copy_from_slice(&salt_vec);
+        let old_salt = salt_do_arquivo(&file)?;
         let old_key = derive_key(old_password.as_bytes(), &old_salt)?;
         if check_verifier(&old_key, &file.verifier_b64).is_err() {
             self.failed_attempts += 1;
@@ -590,9 +594,7 @@ impl Vault {
         validate_vault_file_size(src)?;
         let bytes = fs::read(src).map_err(|e| VaultError::Io(e.to_string()))?;
         let file = parse_vault_file(&bytes)?;
-        let salt_vec = B64.decode(&file.salt_b64).map_err(|_| VaultError::Crypto)?;
-        let mut salt = [0u8; SALT_LEN];
-        salt.copy_from_slice(&salt_vec);
+        let salt = salt_do_arquivo(&file)?;
         let key = derive_key(password.as_bytes(), &salt)?;
         if check_verifier(&key, &file.verifier_b64).is_err() {
             self.failed_attempts += 1;

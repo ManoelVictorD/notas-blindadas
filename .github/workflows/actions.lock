@@ -26,6 +26,12 @@ workflows:
     '.github/workflows/mutacao.yml':
         - 'actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09'
         - 'actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce'
+    '.github/workflows/pages.yml':
+        - 'actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09'
+        - 'actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d'
+        - 'actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346'
+        - 'actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce'
+        - 'actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa'
     '.github/workflows/pre-commit.yml':
         - 'actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8'
         - 'pre-commit/action@2c7b3805fd2a0fd8c1884dcaebf91fc102a13ecd'
@@ -50,6 +56,23 @@ workflows:
         - 'actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09'
         - 'zaproxy/action-baseline@de8ad967d3548d44ef623df22cf95c3b0baf8b25'
 dependencies:
+    'actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d':
+        ref: 'v6.0.0'
+        commit: 'sha1-45bfe0192ca1faeb007ade9deae92b16b8254a0d'
+        owner_id: 44036562
+        repo_id: 513659658
+    'actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346':
+        ref: 'v5.0.1'
+        commit: 'sha1-368f82528645a54fb793d4d04e342629a3f51346'
+        owner_id: 44036562
+        repo_id: 438112499
+    'actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa':
+        ref: 'v3.0.1'
+        commit: 'sha1-56afc609e74202658d3ffba0e8f6dda462b719fa'
+        owner_id: 44036562
+        repo_id: 496012378
+        uses:
+            - 'actions/upload-artifact@v4'
     'SocketDev/action@ba6de6cc0565af1f42295590380973573297e31f':
         ref: 'v1.3.2'
         commit: 'sha1-ba6de6cc0565af1f42295590380973573297e31f'

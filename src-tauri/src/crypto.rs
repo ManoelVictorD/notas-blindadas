@@ -39,9 +39,12 @@ pub const ARGON2_P_COST: u32 = 1;
 /// Texto fixo cifrado como verificador de senha: descriptografar com
 /// sucesso prova que a senha está certa — sem armazenar senha nem hash.
 const VERIFIER_PLAINTEXT: &[u8] = b"notas-blindadas::verificador-v1";
-/// Nonce fixo do verificador (o plaintext é fixo e público; a segurança
-/// está na chave, não no nonce — o nonce aleatório vive por nota).
-const VERIFIER_NONCE: [u8; NONCE_LEN] = [
+/// Nonce do formato legado do verificador (v1), usado SOMENTE para ler
+/// cofres antigos: nenhuma escrita nova usa este valor. A primeira
+/// persistencia apos o destrave regrava o verificador no formato v2,
+/// com nonce aleatorio por escrita (frente C, 19/12/2026, alertas
+/// rust/hard-coded-cryptographic-value).
+const VERIFIER_NONCE_LEGADO: [u8; NONCE_LEN] = [
     0x4e, 0x42, 0x2d, 0x56, 0x45, 0x52, 0x49, 0x46, 0x49, 0x45, 0x52, 0x2d,
 ];
 
@@ -64,11 +67,15 @@ pub enum CryptoError {
 /// No rand 0.10 o `OsRng` virou `SysRng` (fallible): a falha do RNG do SO
 /// é propagada como erro em vez de pânico silencioso.
 pub fn random_bytes<const N: usize>() -> Result<[u8; N], CryptoError> {
-    let mut buf = [0u8; N];
-    SysRng
-        .try_fill_bytes(&mut buf)
-        .map_err(|_| CryptoError::Encrypt)?;
-    Ok(buf)
+    // Bytes montados direto da saida do RNG do sistema, sem buffer
+    // inicializado com valor fixo fluindo para salt ou nonce.
+    let mut bytes: Vec<u8> = Vec::with_capacity(N);
+    while bytes.len() < N {
+        let bloco = SysRng.try_next_u64().map_err(|_| CryptoError::Encrypt)?;
+        bytes.extend_from_slice(&bloco.to_le_bytes());
+    }
+    bytes.truncate(N);
+    bytes.as_slice().try_into().map_err(|_| CryptoError::Encrypt)
 }
 
 /// Deriva a chave mestra (32 bytes) da senha com Argon2id.
@@ -95,26 +102,40 @@ pub fn derive_key(
     Ok(key)
 }
 
-/// Cifra o verificador com a chave derivada. O resultado (base64) é o que
-/// fica guardado no arquivo do cofre.
+/// Cifra o verificador com a chave derivada e nonce aleatorio novo a
+/// cada escrita (formato v2: base64 de nonce || ciphertext). O resultado
+/// e o que fica guardado no arquivo do cofre.
 pub fn make_verifier(key: &[u8; KEY_LEN]) -> Result<String, CryptoError> {
+    let nonce_bytes = random_bytes::<NONCE_LEN>()?;
     let cipher = Aes256Gcm::new(Key::<Aes256Gcm>::from_slice(key));
-    let nonce = Nonce::from_slice(&VERIFIER_NONCE);
+    let nonce = Nonce::from_slice(&nonce_bytes);
     let ct = cipher
         .encrypt(nonce, VERIFIER_PLAINTEXT)
         .map_err(|_| CryptoError::Encrypt)?;
-    Ok(B64.encode(ct))
+    let mut pacote = Vec::with_capacity(NONCE_LEN + ct.len());
+    pacote.extend_from_slice(&nonce_bytes);
+    pacote.extend_from_slice(&ct);
+    Ok(B64.encode(pacote))
 }
 
-/// Confere se a chave derivada abre o verificador guardado.
+/// Confere se a chave derivada abre o verificador guardado. Aceita o
+/// formato v2 (nonce aleatorio prefixado) e, somente para leitura de
+/// cofres antigos, o formato v1 (ciphertext puro com nonce legado).
 pub fn check_verifier(key: &[u8; KEY_LEN], verifier_b64: &str) -> Result<(), CryptoError> {
-    let ct = B64
+    let pacote = B64
         .decode(verifier_b64)
         .map_err(|_| CryptoError::Encoding)?;
     let cipher = Aes256Gcm::new(Key::<Aes256Gcm>::from_slice(key));
-    let nonce = Nonce::from_slice(&VERIFIER_NONCE);
+    // v2 tem NONCE_LEN bytes a mais que o v1; o tamanho decide o formato.
+    let (nonce_bytes, ct): (&[u8], &[u8]) = if pacote.len() == NONCE_LEN + VERIFIER_PLAINTEXT.len() + 16
+    {
+        pacote.split_at(NONCE_LEN)
+    } else {
+        (&VERIFIER_NONCE_LEGADO, pacote.as_slice())
+    };
+    let nonce = Nonce::from_slice(nonce_bytes);
     let pt = cipher
-        .decrypt(nonce, ct.as_slice())
+        .decrypt(nonce, ct)
         .map_err(|_| CryptoError::Decrypt)?;
     if pt.as_slice() == VERIFIER_PLAINTEXT {
         Ok(())
@@ -255,6 +276,26 @@ mod tests {
         let salt2 = [4u8; SALT_LEN];
         let c = derive_key(b"senha", &salt2).unwrap();
         assert_ne!(*a, *c, "salt diferente, chave diferente");
+    }
+
+    #[test]
+    fn verificador_usa_nonce_aleatorio_por_escrita() {
+        // Regressao frente C 19/12/2026: nonce fixo do verificador fora.
+        let key = key_for("senha-mestra-forte-123");
+        let a = make_verifier(&key).unwrap();
+        let b = make_verifier(&key).unwrap();
+        assert_ne!(a, b, "cada escrita do verificador tem nonce novo");
+        assert!(check_verifier(&key, &a).is_ok());
+        assert!(check_verifier(&key, &b).is_ok());
+        let pacote = B64.decode(&a).unwrap();
+        assert_eq!(
+            pacote.len(),
+            NONCE_LEN + VERIFIER_PLAINTEXT.len() + 16,
+            "formato v2 prefixa o nonce ao ciphertext"
+        );
+        let mut adulterado = pacote.clone();
+        adulterado[0] ^= 0xff;
+        assert!(check_verifier(&key, &B64.encode(adulterado)).is_err());
     }
 
     #[test]

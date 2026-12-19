@@ -87,3 +87,14 @@ describe("auditoria 19/12 — workflows console-check e zap", () => {
     expect(zap).toContain("target: 'https://manoelvictord.github.io/notas-blindadas/'");
   });
 });
+
+describe("auditoria 19/12 frente C — Pages publica o artefato buildado", () => {
+  it("pages.yml builda com base do projeto e nunca serve o fonte", () => {
+    const pages = readFileSync(".github/workflows/pages.yml", "utf8");
+    expect(pages).toContain("vite build --base=/notas-blindadas/");
+    expect(pages).toContain("path: dist");
+    expect(pages).toContain("cp .well-known/security.txt dist/.well-known/security.txt");
+    expect(pages).toContain("! grep -q '/src/main.tsx' dist/index.html");
+    expect(pages).toMatch(/actions\/deploy-pages@[0-9a-f]{40}/);
+  });
+});

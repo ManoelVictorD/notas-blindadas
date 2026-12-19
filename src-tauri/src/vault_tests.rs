@@ -243,3 +243,19 @@ fn caminho_de_backup_invalido_e_rejeitado() {
     assert!(v.export_backup(&tmp.path().join("backup.txt")).is_err());
     assert!(v.export_backup(tmp.path()).is_err());
 }
+
+#[test]
+fn salt_com_tamanho_errado_no_arquivo_reprova_sem_panico() {
+    // Regressao frente C 19/12/2026: salt curto/longo em arquivo
+    // adulterado era copiado para array fixo e derrubava o processo.
+    let tmp = TempDir::new().unwrap();
+    let mut v = unlocked_vault(&tmp, "senha-mestra-forte-123");
+    v.lock();
+    let path = tmp.path().join("vault.nbvault");
+    let raw = fs::read_to_string(&path).unwrap();
+    let mut valor: serde_json::Value = serde_json::from_str(&raw).unwrap();
+    valor["salt_b64"] = serde_json::Value::String("AA==".to_string());
+    fs::write(&path, serde_json::to_string(&valor).unwrap()).unwrap();
+    assert!(v.unlock("senha-mestra-forte-123").is_err());
+    assert!(v.is_locked());
+}
