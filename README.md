@@ -14,6 +14,10 @@ mestra com **Argon2id**, e nada — nem o título, nem a pasta, nem a tag —
 fica legível no disco. O cofre trava sozinho quando você se afasta. O backup
 é o próprio cofre, cifrado.
 
+## Captura de tela
+
+![Captura de tela da interface do projeto](tests/visual/baseline.png)
+
 ## A dor (validada — 6 perguntas)
 
 1. **Quem paga:** profissional que anota senha, ideia e dado sensível —
