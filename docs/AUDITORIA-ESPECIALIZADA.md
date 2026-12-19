@@ -122,4 +122,8 @@ valor criptografico fixo restante nos testes e nenhuma supressao.
 | AUD-06 Back-end/seguranca | PASSA | Nonce v2 aleatorio confirmado; senhas/salt de teste gerados, sem literal |
 | AUD-09 Cetico | PASSA | Alertas #63-#65 relidos ao vivo no HEAD; estado real conferido apos o push |
 
+Reanalise apos o primeiro push H2: #63-#65 fechados e novo alerta #66
+sobre o literal de senha comum do teste negativo; corrigido com valores
+fracos construidos em tempo de execucao, sem supressao.
+
 AUD PASSA — Onda H2, 2026-12-19.

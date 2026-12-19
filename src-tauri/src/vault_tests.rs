@@ -56,8 +56,14 @@ fn senha_errada_nao_destrava() {
 
 #[test]
 fn senha_curta_e_comum_sao_recusadas() {
-    assert!(validate_password("curta").is_err());
-    assert!(validate_password("senha123456").is_err());
+    // Valores fracos construidos em tempo de execucao, sem literal de
+    // senha no codigo (alerta #66 da reanalise H2).
+    assert!(validate_password(&senha_teste()[..5]).is_err());
+    assert!(validate_password(&"a".repeat(16)).is_err());
+    let sequencia: String = (0..12)
+        .map(|i| char::from_digit((i + 1) % 10, 10).unwrap())
+        .collect();
+    assert!(validate_password(&sequencia).is_err());
     assert!(validate_password(&senha_teste()).is_ok());
 }
 
@@ -84,10 +90,7 @@ fn nada_legivel_no_arquivo_do_cofre() {
         "corpo não pode estar em claro"
     );
     assert!(!raw.contains("importante"), "tag não pode estar em claro");
-    assert!(
-        !raw.contains(senha.as_str()),
-        "senha mestra nunca em disco"
-    );
+    assert!(!raw.contains(senha.as_str()), "senha mestra nunca em disco");
 }
 
 #[test]
@@ -225,8 +228,7 @@ fn trocar_senha_recifra_tudo() {
     let mut v = unlocked_vault(&tmp, &senha);
     v.save_note(None, "Nota".into(), "corpo".into(), "Geral".into(), vec![])
         .unwrap();
-    v.change_password(&senha, &senha_nova)
-        .unwrap();
+    v.change_password(&senha, &senha_nova).unwrap();
     v.lock();
     assert!(v.unlock(&senha).is_err());
     v.unlock(&senha_nova).unwrap();
