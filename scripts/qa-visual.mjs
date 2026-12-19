@@ -13,7 +13,7 @@
 // overflow/sobreposição em qualquer viewport ou qualquer saída de console.
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { extname, join, normalize } from "node:path";
 
@@ -55,21 +55,31 @@ function findChrome() {
   throw new Error("Chromium não encontrado (CHROME_PATH, cache do Playwright ou PATH).");
 }
 
+// Leitura por descritor (openSync + readFileSync(fd)): sem checar
+// existencia por caminho e ler por caminho depois (js/file-system-race).
+function lerArquivo(caminho) {
+  let fd;
+  try { fd = openSync(caminho, "r"); } catch { return null; }
+  try { return readFileSync(fd); } finally { closeSync(fd); }
+}
+
 const MIME = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".ico": "image/x-icon", ".woff": "font/woff", ".woff2": "font/woff2", ".webmanifest": "application/manifest+json" };
 const server = createServer((req, res) => {
   const urlPath = decodeURIComponent(new URL(req.url, "http://127.0.0.1").pathname);
   const rel = normalize(urlPath === "/" ? ENTRY : urlPath.slice(1));
   if (rel.startsWith("..")) { res.writeHead(403).end(); return; }
   let file = join(process.cwd(), ROOT, rel);
+  let conteudo = lerArquivo(file);
   // Build com base absoluta (ex.: /orcamento-express/ no GitHub Pages):
   // tenta também sem o primeiro segmento do caminho.
-  if (!existsSync(file) && rel.includes("/")) {
+  if (conteudo === null && rel.includes("/")) {
     const semBase = join(process.cwd(), ROOT, rel.split("/").slice(1).join("/"));
-    if (existsSync(semBase)) file = semBase;
+    conteudo = lerArquivo(semBase);
+    if (conteudo !== null) file = semBase;
   }
-  if (!existsSync(file)) { res.writeHead(404, { "content-type": "application/json" }).end("{}"); return; }
+  if (conteudo === null) { res.writeHead(404, { "content-type": "application/json" }).end("{}"); return; }
   res.writeHead(200, { "content-type": MIME[extname(file)] || "application/octet-stream" });
-  res.end(readFileSync(file));
+  res.end(conteudo);
 });
 await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
 const base = `http://127.0.0.1:${server.address().port}/${ENTRY === "index.html" ? "" : ENTRY}`;
@@ -213,7 +223,7 @@ try {
   // a pilha de fontes do sistema difere entre a máquina local e o runner
   // do CI e deslocava o layout (diff medido acima de 17% no CI da onda 8
   // sem mudança de interface). Injetada só para o screenshot.
-  const fonte = (nome) => readFileSync(join(process.cwd(), "tests/visual", nome)).toString("base64");
+  const fonte = (nome) => lerArquivo(join(process.cwd(), "tests/visual", nome)).toString("base64");
   await page.addStyleTag({ content: `
     @font-face { font-family: "FonteElevacao"; font-weight: 400; src: url(data:font/woff2;base64,${fonte("fonte-elevacao.woff2")}) format("woff2"); }
     @font-face { font-family: "FonteElevacao"; font-weight: 700; src: url(data:font/woff2;base64,${fonte("fonte-elevacao-Bold.woff2")}) format("woff2"); }
@@ -226,7 +236,7 @@ try {
     writeFileSync(join(process.cwd(), BASELINE), shot);
     console.log(`baseline atualizada: ${BASELINE} (${shot.length} bytes) — revisão visual obrigatória`);
   } else {
-    const expected = PNG.sync.read(readFileSync(join(process.cwd(), BASELINE)));
+    const expected = PNG.sync.read(lerArquivo(join(process.cwd(), BASELINE)));
     const actual = PNG.sync.read(shot);
     if (expected.width !== actual.width || expected.height !== actual.height) throw new Error("visual: dimensões diferem da baseline");
     let diff = 0;

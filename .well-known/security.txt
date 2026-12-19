@@ -1,0 +1,5 @@
+Contact: https://github.com/ManoelVictorD/notas-blindadas/security/advisories/new
+Expires: 2027-12-19T00:00:00.000Z
+Preferred-Languages: pt-BR, en
+Canonical: https://manoelvictord.github.io/notas-blindadas/.well-known/security.txt
+Policy: https://github.com/ManoelVictorD/notas-blindadas/blob/main/SECURITY.md

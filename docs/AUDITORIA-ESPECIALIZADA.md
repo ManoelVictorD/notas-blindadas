@@ -38,3 +38,57 @@ console zero. (3) AUD-04 axe próprio desktop+mobile: 0 violações.
 (4) AUD-05/06/07 suíte própria vitest 31/31; innerHTML inseguro 0; segredo
 hardcoded 0. Nenhuma refutação prosperou.
 | AUD-09 | PASSA | cético independente: captura/suíte/axe próprios verdes, folha de contato sem gêmeo não apontado, nenhuma refutação prosperou |
+
+## Fechamento auditoria recorrente 2026-12-19 (frente D)
+
+HEAD base: `be56e40ed86cb05fd0b14fa853d100f6b2abf6a8` (snapshot sincronizado
+antes de editar). Quatro falhas corrigidas na mesma passada:
+
+1. **Alerta CodeQL 16 `js/file-system-race`** (`scripts/format-check.mjs`):
+   checar por caminho (`statSync`) e ler por caminho (`readFileSync(p)`)
+   abria janela TOCTOU. Correcao: cada entrada e aberta uma vez
+   (`openSync` com `O_NONBLOCK`), tipo vem de `fstatSync(fd)` e conteudo de
+   `readFileSync(fd)` no mesmo descritor. O mesmo padrao foi aplicado a
+   `scripts/lint-real.mjs`, `scripts/teclado-check.mjs`,
+   `scripts/qa-visual.mjs` e ao novo `scripts/console-check.mjs`, para a
+   classe nao reaparecer no proximo CodeQL. Regressao em
+   `tests/auditoria-2026-12-19.test.ts` (fonte sem checar-e-ler por caminho
+   + execucao real do format-check em arvore limpa e suja).
+2. **`security.txt` 404 (arquivo e ao vivo)**: criado
+   `.well-known/security.txt` com Contact no canal de advisories do repo,
+   Expires 2027-12-19, Preferred-Languages, Canonical e Policy. O Pages e
+   legacy (branch main, raiz, `.nojekyll` presente, confirmado na API), sem
+   workflow de deploy: o arquivo na raiz e publicado direto em
+   `https://manoelvictord.github.io/notas-blindadas/.well-known/security.txt`.
+3. **`wf-console-check` ausente**: job `console-check` real no CI
+   (checkout/setup-node pinados por SHA como nos demais jobs, Node 24.24.0,
+   permissions contents:read, timeout 15) rodando
+   `scripts/console-check.mjs`: Playwright servindo `dist/`, `page.on`
+   console/pageerror/requestfailed, qualquer mensagem reprova, sem bypass
+   de CSP, com interacao real (senha curta recusada na tela de trava).
+4. **`wf-zap` ausente**: `.github/workflows/zap.yml` com
+   `zaproxy/action-baseline@de8ad967d3548d44ef623df22cf95c3b0baf8b25`
+   (v0.15.0, padrao dos repos irmaos) contra
+   `https://manoelvictord.github.io/notas-blindadas/`, gate que falha em
+   finding HIGH, sem regra dispensada; entrada correspondente no
+   `actions.lock`.
+
+Evidencia local desta passada: vitest 45/45 (7 arquivos, incluindo as
+regressoes novas), eslint e `tsc -b --noEmit` limpos, `vite build` OK,
+`console-check` 0 mensagens, qa-visual OK (axe 0, overflowX 0 nos 3
+viewports, diff visual 0,044%, console-zero), format-check 55 arquivos,
+lint-real 7 arquivos, teclado-check OK. CI e ZAP rodam no push deste
+commit e a verificacao ao vivo do security.txt e feita apos o deploy do
+Pages, com o resultado no relatorio da frente.
+
+| Auditor | Veredito | Evidência |
+|---|---|---|
+| AUD-01 | PASSA | identidade propria mantida (cofre circular verde-lima); nenhuma mudanca visual nesta passada, qa-visual diff 0,044% |
+| AUD-02 | PASSA | qa-visual desktop/tablet/mobile: overflowX 0, elementos-chave 5/5 visiveis nos 3 viewports |
+| AUD-03 | PASSA | console-check exercita a tela de trava (senha curta recusada com erro visivel) sem ruido; estados cobertos pela suite |
+| AUD-04 | PASSA | axe 0 violacoes no qa-visual; performance 237559 bytes dentro do budget de 279798 |
+| AUD-05 | PASSA | console-check novo no CI com 0 mensagens local; race do alerta 16 fechada por descritor com regressao; suite 45/45 |
+| AUD-06 | PASSA | security.txt publicado com Contact/Expires; ZAP baseline real contra o Pages sem regra dispensada; cripto inalterada |
+| AUD-07 | PASSA | build Vite OK e servido de verdade no console-check/qa-visual; nucleo Rust/Tauri inalterado e coberto pela matriz do CI |
+| AUD-08 | PASSA | referencia (padrao ZAP/console-check/security.txt dos repos irmaos) -> decisao adaptada ao Pages legacy -> evidencia local acima |
+| AUD-09 | PASSA | verificacao cetica da propria passada: regressoes executam o format-check de verdade, console-check sem bypass de CSP e gate ZAP sem dispensa de regra; nada declarado pronto sem prova local |
