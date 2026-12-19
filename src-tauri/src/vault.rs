@@ -191,7 +191,10 @@ pub struct Vault {
 /// valor fixo fluindo para a derivacao (frente C, 19/12/2026).
 fn salt_do_arquivo(file: &VaultFile) -> Result<[u8; SALT_LEN], VaultError> {
     let salt_vec = B64.decode(&file.salt_b64).map_err(|_| VaultError::Crypto)?;
-    salt_vec.as_slice().try_into().map_err(|_| VaultError::Crypto)
+    salt_vec
+        .as_slice()
+        .try_into()
+        .map_err(|_| VaultError::Crypto)
 }
 
 impl Vault {

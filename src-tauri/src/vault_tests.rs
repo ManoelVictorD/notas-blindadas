@@ -3,6 +3,17 @@
 use super::*;
 use tempfile::TempDir;
 
+/// Senha de teste gerada em tempo de execucao (RNG do sistema):
+/// nenhum valor criptografico fixo no codigo, nem em teste
+/// (alertas rust/hard-coded-cryptographic-value #63-#65, H2 19/12).
+fn senha_teste() -> String {
+    random_bytes::<18>()
+        .unwrap()
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect()
+}
+
 fn vault_in(tmp: &TempDir) -> Vault {
     Vault::new(
         tmp.path().join("vault.nbvault"),
@@ -19,12 +30,13 @@ fn unlocked_vault(tmp: &TempDir, password: &str) -> Vault {
 #[test]
 fn criar_e_destravar_cofre() {
     let tmp = TempDir::new().unwrap();
-    let mut v = unlocked_vault(&tmp, "senha-mestra-forte-123");
+    let senha = senha_teste();
+    let mut v = unlocked_vault(&tmp, &senha);
     assert!(!v.is_locked());
     assert_eq!(v.note_count(), 0);
     v.lock();
     assert!(v.is_locked());
-    let n = v.unlock("senha-mestra-forte-123").unwrap();
+    let n = v.unlock(&senha).unwrap();
     assert_eq!(n, 0);
     assert!(!v.is_locked());
 }
@@ -32,10 +44,11 @@ fn criar_e_destravar_cofre() {
 #[test]
 fn senha_errada_nao_destrava() {
     let tmp = TempDir::new().unwrap();
-    let mut v = unlocked_vault(&tmp, "senha-mestra-forte-123");
+    let senha = senha_teste();
+    let mut v = unlocked_vault(&tmp, &senha);
     v.lock();
     assert!(matches!(
-        v.unlock("senha-totalmente-errada"),
+        v.unlock(&senha_teste()),
         Err(VaultError::WrongPasswordOrCorrupt)
     ));
     assert!(v.is_locked());
@@ -45,13 +58,14 @@ fn senha_errada_nao_destrava() {
 fn senha_curta_e_comum_sao_recusadas() {
     assert!(validate_password("curta").is_err());
     assert!(validate_password("senha123456").is_err());
-    assert!(validate_password("uma-senha-bem-forte-99").is_ok());
+    assert!(validate_password(&senha_teste()).is_ok());
 }
 
 #[test]
 fn nada_legivel_no_arquivo_do_cofre() {
     let tmp = TempDir::new().unwrap();
-    let mut v = unlocked_vault(&tmp, "senha-mestra-forte-123");
+    let senha = senha_teste();
+    let mut v = unlocked_vault(&tmp, &senha);
     v.save_note(
         None,
         "Senha do banco".into(),
@@ -71,7 +85,7 @@ fn nada_legivel_no_arquivo_do_cofre() {
     );
     assert!(!raw.contains("importante"), "tag não pode estar em claro");
     assert!(
-        !raw.contains("senha-mestra-forte-123"),
+        !raw.contains(senha.as_str()),
         "senha mestra nunca em disco"
     );
 }
@@ -79,7 +93,8 @@ fn nada_legivel_no_arquivo_do_cofre() {
 #[test]
 fn crud_de_nota_e_persistencia() {
     let tmp = TempDir::new().unwrap();
-    let mut v = unlocked_vault(&tmp, "senha-mestra-forte-123");
+    let senha = senha_teste();
+    let mut v = unlocked_vault(&tmp, &senha);
     let note = v
         .save_note(
             None,
@@ -102,7 +117,7 @@ fn crud_de_nota_e_persistencia() {
     assert_eq!(edited.title, "Ideia v2");
     assert_eq!(edited.created_at, note.created_at);
     v.lock();
-    v.unlock("senha-mestra-forte-123").unwrap();
+    v.unlock(&senha).unwrap();
     let back = v.get_note(&id).unwrap();
     assert_eq!(back.title, "Ideia v2");
     assert_eq!(back.body, "corpo novo");
@@ -113,7 +128,8 @@ fn crud_de_nota_e_persistencia() {
 #[test]
 fn busca_ignora_acento_e_caixa() {
     let tmp = TempDir::new().unwrap();
-    let mut v = unlocked_vault(&tmp, "senha-mestra-forte-123");
+    let senha = senha_teste();
+    let mut v = unlocked_vault(&tmp, &senha);
     v.save_note(
         None,
         "Reunião com João".into(),
@@ -141,7 +157,8 @@ fn busca_ignora_acento_e_caixa() {
 #[test]
 fn validacao_rejeita_entrada_invalida() {
     let tmp = TempDir::new().unwrap();
-    let mut v = unlocked_vault(&tmp, "senha-mestra-forte-123");
+    let senha = senha_teste();
+    let mut v = unlocked_vault(&tmp, &senha);
     assert!(v
         .save_note(None, "".into(), "x".into(), "Geral".into(), vec![])
         .is_err());
@@ -171,7 +188,8 @@ fn validacao_rejeita_entrada_invalida() {
 #[test]
 fn exportar_e_importar_backup() {
     let tmp = TempDir::new().unwrap();
-    let mut v = unlocked_vault(&tmp, "senha-mestra-forte-123");
+    let senha = senha_teste();
+    let mut v = unlocked_vault(&tmp, &senha);
     v.save_note(
         None,
         "Segredo".into(),
@@ -188,35 +206,38 @@ fn exportar_e_importar_backup() {
     // Importa num cofre novo, com a senha certa.
     let tmp2 = TempDir::new().unwrap();
     let mut v2 = vault_in(&tmp2);
-    let n = v2.import_backup(&backup, "senha-mestra-forte-123").unwrap();
+    let n = v2.import_backup(&backup, &senha).unwrap();
     assert_eq!(n, 1);
     assert_eq!(v2.list_notes().unwrap()[0].title, "Segredo");
 
     // Senha errada não importa — e não destrói nada.
     let tmp3 = TempDir::new().unwrap();
     let mut v3 = vault_in(&tmp3);
-    assert!(v3.import_backup(&backup, "senha-errada-123456").is_err());
+    assert!(v3.import_backup(&backup, &senha_teste()).is_err());
     assert!(!v3.exists());
 }
 
 #[test]
 fn trocar_senha_recifra_tudo() {
     let tmp = TempDir::new().unwrap();
-    let mut v = unlocked_vault(&tmp, "senha-antiga-forte-123");
+    let senha = senha_teste();
+    let senha_nova = senha_teste();
+    let mut v = unlocked_vault(&tmp, &senha);
     v.save_note(None, "Nota".into(), "corpo".into(), "Geral".into(), vec![])
         .unwrap();
-    v.change_password("senha-antiga-forte-123", "senha-nova-forte-456")
+    v.change_password(&senha, &senha_nova)
         .unwrap();
     v.lock();
-    assert!(v.unlock("senha-antiga-forte-123").is_err());
-    v.unlock("senha-nova-forte-456").unwrap();
+    assert!(v.unlock(&senha).is_err());
+    v.unlock(&senha_nova).unwrap();
     assert_eq!(v.list_notes().unwrap().len(), 1);
 }
 
 #[test]
 fn travamento_manual_zera_estado() {
     let tmp = TempDir::new().unwrap();
-    let mut v = unlocked_vault(&tmp, "senha-mestra-forte-123");
+    let senha = senha_teste();
+    let mut v = unlocked_vault(&tmp, &senha);
     v.save_note(None, "N".into(), "b".into(), "Geral".into(), vec![])
         .unwrap();
     v.lock();
@@ -227,19 +248,21 @@ fn travamento_manual_zera_estado() {
 #[test]
 fn arquivo_corrompido_nao_abre() {
     let tmp = TempDir::new().unwrap();
-    let mut v = unlocked_vault(&tmp, "senha-mestra-forte-123");
+    let senha = senha_teste();
+    let mut v = unlocked_vault(&tmp, &senha);
     v.lock();
     let path = tmp.path().join("vault.nbvault");
     fs::write(&path, b"{json quebrado").unwrap();
-    assert!(v.unlock("senha-mestra-forte-123").is_err());
+    assert!(v.unlock(&senha).is_err());
     fs::write(&path, b"{\"magic\":\"outra-coisa\",\"version\":1,\"salt_b64\":\"AAAAAAAAAAAAAAAAAAAAAA==\",\"verifier_b64\":\"AA==\",\"notes\":[]}").unwrap();
-    assert!(v.unlock("senha-mestra-forte-123").is_err());
+    assert!(v.unlock(&senha).is_err());
 }
 
 #[test]
 fn caminho_de_backup_invalido_e_rejeitado() {
     let tmp = TempDir::new().unwrap();
-    let mut v = unlocked_vault(&tmp, "senha-mestra-forte-123");
+    let senha = senha_teste();
+    let mut v = unlocked_vault(&tmp, &senha);
     assert!(v.export_backup(&tmp.path().join("backup.txt")).is_err());
     assert!(v.export_backup(tmp.path()).is_err());
 }
@@ -249,13 +272,14 @@ fn salt_com_tamanho_errado_no_arquivo_reprova_sem_panico() {
     // Regressao frente C 19/12/2026: salt curto/longo em arquivo
     // adulterado era copiado para array fixo e derrubava o processo.
     let tmp = TempDir::new().unwrap();
-    let mut v = unlocked_vault(&tmp, "senha-mestra-forte-123");
+    let senha = senha_teste();
+    let mut v = unlocked_vault(&tmp, &senha);
     v.lock();
     let path = tmp.path().join("vault.nbvault");
     let raw = fs::read_to_string(&path).unwrap();
     let mut valor: serde_json::Value = serde_json::from_str(&raw).unwrap();
     valor["salt_b64"] = serde_json::Value::String("AA==".to_string());
     fs::write(&path, serde_json::to_string(&valor).unwrap()).unwrap();
-    assert!(v.unlock("senha-mestra-forte-123").is_err());
+    assert!(v.unlock(&senha).is_err());
     assert!(v.is_locked());
 }

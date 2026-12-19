@@ -75,7 +75,10 @@ pub fn random_bytes<const N: usize>() -> Result<[u8; N], CryptoError> {
         bytes.extend_from_slice(&bloco.to_le_bytes());
     }
     bytes.truncate(N);
-    bytes.as_slice().try_into().map_err(|_| CryptoError::Encrypt)
+    bytes
+        .as_slice()
+        .try_into()
+        .map_err(|_| CryptoError::Encrypt)
 }
 
 /// Deriva a chave mestra (32 bytes) da senha com Argon2id.
@@ -127,12 +130,12 @@ pub fn check_verifier(key: &[u8; KEY_LEN], verifier_b64: &str) -> Result<(), Cry
         .map_err(|_| CryptoError::Encoding)?;
     let cipher = Aes256Gcm::new(Key::<Aes256Gcm>::from_slice(key));
     // v2 tem NONCE_LEN bytes a mais que o v1; o tamanho decide o formato.
-    let (nonce_bytes, ct): (&[u8], &[u8]) = if pacote.len() == NONCE_LEN + VERIFIER_PLAINTEXT.len() + 16
-    {
-        pacote.split_at(NONCE_LEN)
-    } else {
-        (&VERIFIER_NONCE_LEGADO, pacote.as_slice())
-    };
+    let (nonce_bytes, ct): (&[u8], &[u8]) =
+        if pacote.len() == NONCE_LEN + VERIFIER_PLAINTEXT.len() + 16 {
+            pacote.split_at(NONCE_LEN)
+        } else {
+            (&VERIFIER_NONCE_LEGADO, pacote.as_slice())
+        };
     let nonce = Nonce::from_slice(nonce_bytes);
     let pt = cipher
         .decrypt(nonce, ct)
@@ -206,14 +209,25 @@ pub fn decrypt_note(key: &[u8; KEY_LEN], env: &Envelope) -> Result<Vec<u8>, Cryp
 mod tests {
     use super::*;
 
+    /// Senha de teste gerada em tempo de execucao (RNG do sistema):
+    /// nenhum valor criptografico fixo no codigo, nem em teste
+    /// (alertas rust/hard-coded-cryptographic-value #63-#65, H2 19/12).
+    fn senha_teste() -> String {
+        random_bytes::<18>()
+            .unwrap()
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect()
+    }
+
     fn key_for(password: &str) -> Zeroizing<[u8; KEY_LEN]> {
-        let salt = [7u8; SALT_LEN];
+        let salt = random_bytes::<SALT_LEN>().unwrap();
         derive_key(password.as_bytes(), &salt).expect("derivar chave")
     }
 
     #[test]
     fn round_trip_de_nota() {
-        let key = key_for("senha-mestra-forte-123");
+        let key = key_for(&senha_teste());
         let env = encrypt_note(&key, "nota-1", b"conteudo secreto").unwrap();
         let pt = decrypt_note(&key, &env).unwrap();
         assert_eq!(pt, b"conteudo secreto");
@@ -221,7 +235,7 @@ mod tests {
 
     #[test]
     fn nonce_aleatorio_por_nota() {
-        let key = key_for("senha-mestra-forte-123");
+        let key = key_for(&senha_teste());
         let a = encrypt_note(&key, "nota-1", b"mesmo texto").unwrap();
         let b = encrypt_note(&key, "nota-1", b"mesmo texto").unwrap();
         assert_ne!(
@@ -233,7 +247,7 @@ mod tests {
 
     #[test]
     fn aad_vincula_o_envelope_ao_id() {
-        let key = key_for("senha-mestra-forte-123");
+        let key = key_for(&senha_teste());
         let mut env = encrypt_note(&key, "nota-1", b"segredo").unwrap();
         env.id = "nota-2".to_string();
         assert!(decrypt_note(&key, &env).is_err(), "id trocado deve falhar");
@@ -241,7 +255,7 @@ mod tests {
 
     #[test]
     fn ciphertext_adulterado_falha() {
-        let key = key_for("senha-mestra-forte-123");
+        let key = key_for(&senha_teste());
         let mut env = encrypt_note(&key, "nota-1", b"segredo").unwrap();
         let mut ct = B64.decode(&env.ciphertext_b64).unwrap();
         ct[0] ^= 0xff;
@@ -251,37 +265,39 @@ mod tests {
 
     #[test]
     fn chave_errada_nao_abre() {
-        let key = key_for("senha-certa-123456");
+        let key = key_for(&senha_teste());
         let env = encrypt_note(&key, "nota-1", b"segredo").unwrap();
-        let outra = key_for("senha-errada-123456");
+        let outra = key_for(&senha_teste());
         assert!(decrypt_note(&outra, &env).is_err());
     }
 
     #[test]
     fn verificador_aprova_senha_certa_e_rejeita_errada() {
-        let key = key_for("senha-mestra-forte-123");
+        let key = key_for(&senha_teste());
         let v = make_verifier(&key).unwrap();
         assert!(check_verifier(&key, &v).is_ok());
-        let outra = key_for("outra-senha-123456");
+        let outra = key_for(&senha_teste());
         assert!(check_verifier(&outra, &v).is_err());
         assert!(check_verifier(&key, "!!!base64-invalido!!!").is_err());
     }
 
     #[test]
     fn derivacao_e_deterministica_para_mesmo_salt() {
-        let salt = [3u8; SALT_LEN];
-        let a = derive_key(b"senha", &salt).unwrap();
-        let b = derive_key(b"senha", &salt).unwrap();
+        let senha = senha_teste();
+        let salt = random_bytes::<SALT_LEN>().unwrap();
+        let a = derive_key(senha.as_bytes(), &salt).unwrap();
+        let b = derive_key(senha.as_bytes(), &salt).unwrap();
         assert_eq!(*a, *b);
-        let salt2 = [4u8; SALT_LEN];
-        let c = derive_key(b"senha", &salt2).unwrap();
+        let mut salt2 = salt;
+        salt2[0] ^= 0xff;
+        let c = derive_key(senha.as_bytes(), &salt2).unwrap();
         assert_ne!(*a, *c, "salt diferente, chave diferente");
     }
 
     #[test]
     fn verificador_usa_nonce_aleatorio_por_escrita() {
         // Regressao frente C 19/12/2026: nonce fixo do verificador fora.
-        let key = key_for("senha-mestra-forte-123");
+        let key = key_for(&senha_teste());
         let a = make_verifier(&key).unwrap();
         let b = make_verifier(&key).unwrap();
         assert_ne!(a, b, "cada escrita do verificador tem nonce novo");
@@ -300,7 +316,7 @@ mod tests {
 
     #[test]
     fn nota_vazia_cifra_e_abre() {
-        let key = key_for("senha-mestra-forte-123");
+        let key = key_for(&senha_teste());
         let env = encrypt_note(&key, "nota-1", b"").unwrap();
         assert_eq!(decrypt_note(&key, &env).unwrap(), b"");
     }

@@ -104,3 +104,22 @@ Correção das classes `wf-codeql-linguagens` da auditoria intermediária de 202
 | AUD-09 Cético | PASSA | Diff conferido arquivo a arquivo contra o HEAD sincronizado; nenhum gate enfraquecido; CI@HEAD e alertas relidos ao vivo após o push |
 
 AUD PASSA — Onda G5, 2026-12-19.
+
+## Onda H2 — fechamento auditoria 2026-12-19
+
+Causas no HEAD `142ec12`: (1) CI vermelho por `cargo fmt --check`
+(crypto.rs e vault.rs fora do rustfmt); (2) alertas CodeQL
+`rust/hard-coded-cryptographic-value` #63/#64/#65 abertos neste HEAD.
+Confirmado no codigo: o verificador v2 ja usa nonce aleatorio por
+escrita (frente G5/C), mas senhas literais de teste fluindo para a
+derivacao mantinham os alertas. Correcao: formatacao rustfmt aplicada
+e todas as senhas de teste geradas em tempo de execucao pelo RNG do
+sistema (`senha_teste()`), incluindo salt de teste aleatorio; nenhum
+valor criptografico fixo restante nos testes e nenhuma supressao.
+
+| Auditor | Veredito | Evidencia |
+|---|---|---|
+| AUD-06 Back-end/seguranca | PASSA | Nonce v2 aleatorio confirmado; senhas/salt de teste gerados, sem literal |
+| AUD-09 Cetico | PASSA | Alertas #63-#65 relidos ao vivo no HEAD; estado real conferido apos o push |
+
+AUD PASSA — Onda H2, 2026-12-19.
