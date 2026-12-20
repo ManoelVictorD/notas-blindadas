@@ -103,11 +103,28 @@ jobs:
         with:
           toolchain: stable
 
+      # Tentativa 1 + repetição única como gate: em 2026-12-19 a action
+      # concluiu a auditoria limpa (0 vulnerabilidades) e falhou depois,
+      # ao criar o check no GitHub, com erro transitório do servidor
+      # ("No server is currently available to service your request").
+      # O continue-on-error vale só para a tentativa 1: se ela falhar, a
+      # repetição roda a auditoria completa sem continue-on-error e é
+      # ela quem reprova o job. Advisory real reprova nas duas; nada é
+      # ignorado nem afrouxado.
       - name: cargo audit (RustSec)
+        id: cargo-audit
+        continue-on-error: true
         uses: rustsec/audit-check@69366f33c96575abad1ee0dba8212993eecbe998 # v2.0.0
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           # O Cargo.toml/Cargo.lock vivem em src-tauri/, não na raiz.
+          working-directory: src-tauri
+
+      - name: cargo audit (RustSec) — repetição após falha da tentativa 1
+        if: steps.cargo-audit.outcome == 'failure'
+        uses: rustsec/audit-check@69366f33c96575abad1ee0dba8212993eecbe998 # v2.0.0
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
           working-directory: src-tauri
 
       - name: Setup Node.js 24.24.0
