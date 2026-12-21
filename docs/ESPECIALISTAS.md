@@ -26,7 +26,7 @@ em cada linha; departamento sem superfície é N/A justificado, nunca pulado.
 | ESP-11 | Segurança ofensiva | PASSA | baseline/arsenal da disciplina → senha errada, cofre adulterado e estados de erro exercidos em teste de UI com API mockada |
 | ESP-12 | Segurança defensiva/AppSec | PASSA | baseline/arsenal da disciplina → CodeQL/Semgrep/Trivy/Gitleaks/SBOM/zizmor no CI; CSP restritiva; canário A49 |
 | ESP-13 | Privacidade/LGPD/governança IA | PASSA | baseline/arsenal da disciplina → notas só no aparelho, sem conta e sem envio; minimização por desenho |
-| ESP-14 | QA/testes todas camadas | PASSA | baseline/arsenal da disciplina → estados UI testados no DOM visível, axe, regressão visual com baseline, mutação |
+| ESP-14 | QA/testes todas camadas | PASSA | baseline/arsenal da disciplina → estados UI testados no DOM visível, axe, regressão visual com baseline, mutação. resolução ESP-14 2026-12-21: 11 linhas GAP da MATRIZ-TESTES fechadas (8 teste novo no CI, 2 evidência existente citada, 1 N/A por superfície); matriz sem GAP. |
 | ESP-15 | Performance | PASSA | baseline/arsenal da disciplina → budget medido em bytes/ms no qa-visual, sem subir teto |
 | ESP-16 | Acessibilidade | PASSA | baseline/arsenal da disciplina → landmark main único, username oculto para gerenciadores, axe sem critical/serious |
 | ESP-17 | Código limpo/higiene | PASSA | baseline/arsenal da disciplina → eslint+tsc+cargo fmt/clippy -D warnings; monolito Rust fatiado abaixo do teto |
