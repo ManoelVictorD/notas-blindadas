@@ -1,4 +1,3 @@
-// @ts-nocheck -- teste ESP-14 em JS puro dentro de .ts; tipos nao sao o objeto dele.
 // ESP-14 QA — resolucao integral 2026-12-21 (Manoel: "tudo integral,
 // nada pela metade"). Fecha as linhas GAP da docs/MATRIZ-TESTES.md com
 // teste real executando nesta suite do CI, so com a biblioteca padrao.
@@ -12,15 +11,15 @@ import { dirname, join, resolve } from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
-const CFG = {"repo": "notas-blindadas", "rootRel": "..", "html": "index.html", "cssFiles": ["elevacao-a11y.css", "src/index.css"], "dataFiles": [], "storageKeys": [], "sw": [], "manifest": [], "enginesNode": ">=24.24.0", "snapshotFile": null, "budgetGzip": 0};
+const CFG: { repo: string; rootRel: string; html: string | null; cssFiles: string[]; dataFiles: string[]; storageKeys: string[]; sw: string[]; manifest: string[]; enginesNode: string | null | undefined; snapshotFile: string | null; budgetGzip: number } = {"repo": "notas-blindadas", "rootRel": "..", "html": "index.html", "cssFiles": ["elevacao-a11y.css", "src/index.css"], "dataFiles": [], "storageKeys": [], "sw": [], "manifest": [], "enginesNode": ">=24.24.0", "snapshotFile": null, "budgetGzip": 0};
 const ROOT = process.env.ESP14_ROOT
   ? resolve(process.env.ESP14_ROOT)
   : resolve(dirname(fileURLToPath(import.meta.url)), CFG.rootRel);
-const ler = (rel) => readFileSync(join(ROOT, rel), "utf8");
-const existe = (rel) => existsSync(join(ROOT, rel));
+const ler = (rel: string) => readFileSync(join(ROOT, rel), "utf8");
+const existe = (rel: string) => existsSync(join(ROOT, rel));
 const html = CFG.html && existe(CFG.html) ? ler(CFG.html) : "";
 const css = CFG.cssFiles.filter(existe).map(ler).join("\n");
-function arquivos(dir, exts, acc = []) {
+function arquivos(dir: string, exts: string[], acc: string[] = []) {
   const abs = join(ROOT, dir);
   if (!existsSync(abs)) return acc;
   for (const nome of readdirSync(abs)) {
@@ -33,12 +32,13 @@ function arquivos(dir, exts, acc = []) {
   return acc;
 }
 const codigo = arquivos("", [".js", ".mjs", ".ts", ".tsx"])
-  .filter((f) => !/(^|\/)(tests?|__tests__)\//.test(f) && !f.includes("scripts/"))
+  .filter((f) => !/(^|\/)(tests?|__tests__)\//.test(f) && !f.includes("scripts/")
+    && !/\.(test|spec)\.[^.]+$/.test(f) && !f.includes("adversarial"))
   .slice(0, 400)
   .map((f) => { try { return ler(f); } catch { return ""; } })
   .join("\n");
 // PRNG com semente fixa: a mesma semente reexecuta a mesma falha (A159).
-function rng(semente) {
+function rng(semente: number) {
   let a = semente >>> 0;
   return () => {
     a |= 0; a = (a + 0x6d2b79f5) | 0;
@@ -59,7 +59,7 @@ describe("ESP-14 carga/estresse/soak/spike sobre o artefato servido", () => {
       res.end(corpo);
     });
     await new Promise((r) => servidor.listen(0, "127.0.0.1", r));
-    base = `http://127.0.0.1:${(servidor.address() as { port: number }).port}`;
+    base = `http://127.0.0.1:${String((servidor.address() as { port: number }).port)}`;
   });
   afterAll(async () => { await new Promise((r) => servidor.close(r)); });
   async function rajada(total, concorrencia) {
@@ -154,12 +154,12 @@ describe("ESP-14 dispositivo e responsivo", () => {
 describe("ESP-14 caos/resiliencia", () => {
   itLongo("servidor que trava: cliente com timeout falha rapido e se recupera", async () => {
     let travar = true;
-    const servidor = createServer((req, res) => {
+    const servidor = createServer((_req, res) => {
       if (travar) return; // nunca responde: injecao de falha
       res.writeHead(200); res.end("ok");
     });
     await new Promise((r) => servidor.listen(0, "127.0.0.1", r));
-    const url = `http://127.0.0.1:${(servidor.address() as { port: number }).port}/`;
+    const url = `http://127.0.0.1:${String((servidor.address() as { port: number }).port)}/`;
     await expect(fetch(url, { signal: AbortSignal.timeout(300) })).rejects.toThrow();
     travar = false;
     const resp = await fetch(url, { signal: AbortSignal.timeout(5000) });
@@ -191,4 +191,4 @@ describe("ESP-14 i18n pt-BR", () => {
   });
 });
 
-void [html, css, codigo, rng];
+export const __esp14 = [html, css, codigo, rng];
