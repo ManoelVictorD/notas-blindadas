@@ -29,7 +29,7 @@ em cada linha; departamento sem superfície é N/A justificado, nunca pulado.
 | ESP-14 | QA/testes todas camadas | PASSA | baseline/arsenal da disciplina → estados UI testados no DOM visível, axe, regressão visual com baseline, mutação. resolução ESP-14 2026-12-21: 11 linhas GAP da MATRIZ-TESTES fechadas (8 teste novo no CI, 2 evidência existente citada, 1 N/A por superfície); matriz sem GAP. |
 | ESP-15 | Performance | PASSA | baseline/arsenal da disciplina → budget medido em bytes/ms no qa-visual, sem subir teto |
 | ESP-16 | Acessibilidade | PASSA | baseline/arsenal da disciplina → landmark main único, username oculto para gerenciadores, axe sem critical/serious |
-| ESP-17 | Código limpo/higiene | PASSA | baseline/arsenal da disciplina → eslint+tsc+cargo fmt/clippy -D warnings; monolito Rust fatiado abaixo do teto |
+| ESP-17 | Código limpo/higiene | PASSA | baseline/arsenal da disciplina → eslint+tsc+cargo fmt/clippy -D warnings; monolito Rust fatiado abaixo do teto; correcao ESP-17 2026-12-21: src/index.css tinha 841 linhas (>800) fora da guarda de elevacao; fatiado em 4 fatias em src/css/ (maior 292 linhas), concatenacao identica ao original byte a byte, guarda passou a varrer .css e tests/css-monolito.test.ts trava teto e ordem dos imports |
 | ESP-18 | Documentação/DX | PASSA | baseline/arsenal da disciplina → README, arquitetura, matriz, teste adversário, auditoria especializada |
 | ESP-19 | Release/supply chain | PASSA | baseline/arsenal da disciplina → Cargo.lock + package-lock com integrity, SBOM CycloneDX, actions pinadas |
 | ESP-20 | Observabilidade/incidente | PASSA | baseline/arsenal da disciplina → erros visíveis na UI sem vazar conteúdo do cofre; sem telemetria externa |

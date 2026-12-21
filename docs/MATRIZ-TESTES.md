@@ -61,14 +61,14 @@ GAPs abertos nesta data: nenhum (resolução ESP-14 2026-12-21; ver seção abai
 - innerHTML: guarda automatizada na suíte reprova innerHTML/outerHTML/
   document.write/dangerouslySetInnerHTML em src; ocorrências conferidas são
   comentário/leitura, sem atribuição dinâmica.
-- Monolito de UI: guarda reprova arquivo de código de UI >800 linhas.
+- Monolito de UI: guarda reprova arquivo de código de UI >800 linhas, .css incluido desde 2026-12-21 (ESP-17), com tests/css-monolito.test.ts travando teto e ordem da cascata.
 - Frescor de dados: N/A nesta onda — sem arquivo de dados versionado com validade neste repo (superfície inexistente); dado de exemplo/demo não é dado operacional.
 - Snapshot local: sincronizado a partir do HEAD remoto após o push, com
   .git/HEAD conferido (processo A90).
 - Pausa/frente de design: nenhum arquivo de interface foi alterado nesta
   onda não-visual; correções de axe que exigem interface aguardam a frente
   de design, com teto ratchet ativo contra regressão.
-- Coverage de src/lib baixa porque src/lib/api.ts (ponte Tauri) não tem teste com mock; threshold ratchet no medido, próxima subida exige mock da ponte. Monolito: src/index.css tem 832 linhas (>800) — divisão aguarda frente de design/interface; guarda de código de UI ≤800 ativa para js/ts/tsx/html.
+- Coverage de src/lib baixa porque src/lib/api.ts (ponte Tauri) não tem teste com mock; threshold ratchet no medido, próxima subida exige mock da ponte. Monolito resolvido em 2026-12-21 (ESP-17): src/index.css (841 linhas) fatiado em 4 fatias em src/css/ (maior 292), cascata identica byte a byte; guarda ≤800 ativa tambem para css.
 - Restante honesto: demais GAPs da tabela seguem abertos com dono/prazo;
   GAP não é conformidade.
 

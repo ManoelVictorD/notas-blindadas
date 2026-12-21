@@ -2,6 +2,9 @@
 
 ## [Não publicado]
 
+### Corrigido
+- ESP-17 (2026-12-21): `src/index.css` de 841 linhas fatiado por responsabilidade em `src/css/` (4 fatias, maior com 292 linhas), cascata identica byte a byte; guarda anti-monolito passou a varrer `.css` e teste novo trava teto de 800 linhas e ordem dos imports.
+
 ### Adicionado
 - Elevações ESP-01–21 aplicadas (especialistas 2026-12-18): documentação de produto/arquitetura/privacidade/SLO/rollback, release fechada com SBOM e atestação, acessibilidade de teclado, lint/format reais e dependências vigiadas.
 

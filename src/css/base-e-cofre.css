@@ -1,0 +1,288 @@
+/* Notas Blindadas — identidade visual própria.
+ *
+ * Paleta (nunca o navy/teal/âmbar da Armadaine, nunca genérico "cara de IA"):
+ *   oliva-escuro #365314 · oliva-profundo #1A2E05 · lima-claro #D9F99D
+ *   branco-quente #FAFAF9 · pedra #57534E
+ * Tipografia: sistema (sem dependência externa — nada sai da máquina,
+ * nem fonte de CDN).
+ */
+
+:root {
+  --olive: #365314;
+  --olive-deep: #1a2e05;
+  --olive-mid: #4d7c0f;
+  --lime: #d9f99d;
+  --lime-soft: #ecfccb;
+  --paper: #fafaf9;
+  --paper-dim: #f5f5f4;
+  --stone: #57534e;
+  --stone-light: #6d675f; /* AA sobre papel claro (auditoria 17/12: #a8a29e reprovava) */
+  --line: #e7e5e4;
+  --danger: #b91c1c;
+  --radius: 14px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  background: var(--paper);
+  color: #1c1917;
+  -webkit-font-smoothing: antialiased;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+/* ---------- Tela de travamento: a porta do cofre ---------- */
+
+.lock-screen {
+  min-height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background:
+    radial-gradient(900px 500px at 50% -10%, rgba(217, 249, 157, 0.14), transparent 60%),
+    radial-gradient(700px 700px at 85% 110%, rgba(77, 124, 15, 0.35), transparent 60%),
+    linear-gradient(160deg, #1a2e05 0%, #243d08 55%, #365314 100%);
+  color: var(--paper);
+  padding: 32px;
+}
+
+.lock-card {
+  width: min(460px, 100%);
+  text-align: center;
+}
+
+.vault-door {
+  position: relative;
+  width: 220px;
+  height: 220px;
+  margin: 0 auto 28px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #4d7c0f, #1a2e05 70%);
+  border: 3px solid rgba(217, 249, 157, 0.35);
+  box-shadow:
+    0 0 0 10px rgba(26, 46, 5, 0.6),
+    0 0 0 11px rgba(217, 249, 157, 0.18),
+    0 30px 60px rgba(0, 0, 0, 0.5),
+    inset 0 0 60px rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.vault-ring {
+  position: absolute;
+  inset: 22px;
+  border-radius: 50%;
+  border: 2px dashed rgba(217, 249, 157, 0.45);
+  animation: spin 60s linear infinite;
+}
+
+.vault-ring::before,
+.vault-ring::after {
+  content: "";
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--lime);
+  top: -6px;
+  left: calc(50% - 5px);
+  box-shadow: 0 166px 0 var(--lime);
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.vault-dial {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #65a30d, #365314 75%);
+  border: 2px solid rgba(217, 249, 157, 0.5);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5), inset 0 2px 6px rgba(255, 255, 255, 0.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+
+.vault-dial.spinning {
+  transform: rotate(540deg);
+}
+
+.vault-keyhole {
+  font-size: 34px;
+  line-height: 1;
+  color: var(--lime);
+  text-shadow: 0 0 18px rgba(217, 249, 157, 0.6);
+}
+
+.lock-title {
+  margin: 0 0 6px;
+  font-size: 34px;
+  letter-spacing: 0.04em;
+  font-weight: 800;
+}
+
+.lock-title span {
+  color: var(--lime);
+}
+
+.lock-sub {
+  margin: 0 0 28px;
+  color: #d6d3d1;
+  font-size: 15px;
+}
+
+.lock-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  text-align: left;
+}
+
+.lock-form label {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--lime);
+}
+
+.lock-input {
+  width: 100%;
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  border: 1px solid rgba(217, 249, 157, 0.4);
+  background: rgba(250, 250, 249, 0.08);
+  color: var(--paper);
+  font-size: 16px;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.lock-input::placeholder {
+  color: #a8a29e;
+}
+
+.lock-input:focus {
+  border-color: var(--lime);
+  box-shadow: 0 0 0 3px rgba(217, 249, 157, 0.25);
+}
+
+.btn {
+  border: none;
+  border-radius: var(--radius);
+  padding: 13px 20px;
+  font-weight: 700;
+  font-size: 15px;
+  transition: transform 0.1s, box-shadow 0.15s, background 0.15s;
+}
+
+.btn:active {
+  transform: translateY(1px);
+}
+
+.btn-lime {
+  background: var(--lime);
+  color: var(--olive-deep);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+}
+
+.btn-lime:hover {
+  background: var(--lime-soft);
+}
+
+.btn-olive {
+  background: var(--olive);
+  color: var(--paper);
+}
+
+.btn-olive:hover {
+  background: var(--olive-mid);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--olive);
+  border: 1px solid var(--line);
+}
+
+.btn-ghost:hover {
+  background: var(--paper-dim);
+}
+
+.btn-danger-ghost {
+  background: transparent;
+  color: var(--danger);
+  border: 1px solid #fecaca;
+}
+
+.btn-danger-ghost:hover {
+  background: #fef2f2;
+}
+
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.lock-error {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: rgba(185, 28, 28, 0.18);
+  border: 1px solid rgba(248, 113, 113, 0.5);
+  color: #fecaca;
+  font-size: 14px;
+}
+
+.lock-hint {
+  margin: 22px 0 0;
+  font-size: 13px;
+  color: #a8a29e;
+  line-height: 1.6;
+}
+
+.lock-hint strong {
+  color: var(--lime);
+  font-weight: 600;
+}
+
+.demo-banner {
+  margin: 0 0 18px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: rgba(217, 249, 157, 0.12);
+  border: 1px solid rgba(217, 249, 157, 0.4);
+  color: var(--lime-soft);
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: left;
+}
+
