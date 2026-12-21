@@ -16,38 +16,38 @@ nomeado com dono e prazo. Camada com GAP não é conformidade declarada.
 | Acessibilidade | evidência | axe-core 4.14.1 + playwright-core 1.66.0 em scripts/qa-visual.mjs no CI (job elevacao-ui), falha em critical/serious novo ou acima do ratchet |
 | Visual/regressão | evidência | visual-regression com screenshot Playwright vs tests/visual/baseline.png versionada (diff máx 4.5% (teto cross-env: CI mediu 2.663% vs baseline local 0% com a mesma fonte, run 49862955468 em 16/12/2026; redução exige baseline do runner/raster determinístico), fonte determinística versionada em tests/visual/fonte-elevacao*.woff2 injetada só no screenshot — pilha do sistema diferia CI×local) em scripts/qa-visual.mjs no CI |
 | Performance | evidência | performance budget em scripts/qa-visual.mjs: bytes medidos 235527 (contagem determinística por Content-Length), budget ratchet 279798, load ≤20000ms |
-| Carga | evidência | teste novo ESP-14 2026-12-21 em tests/esp14-qa.test.ts rodando no CI: carga sustentada local com p95 e erro medidos sobre o artefato servido localmente |
-| Estresse | evidência | teste novo ESP-14 2026-12-21 em tests/esp14-qa.test.ts rodando no CI: estresse além da carga esperada sem erro 5xx sobre o artefato servido localmente |
-| Soak | evidência | teste novo ESP-14 2026-12-21 em tests/esp14-qa.test.ts rodando no CI: soak repetido com memória limitada sobre o artefato servido localmente |
-| Spike | evidência | teste novo ESP-14 2026-12-21 em tests/esp14-qa.test.ts rodando no CI: pico súbito simultâneo e recuperação sobre o artefato servido localmente |
+| Carga | GAP | aplicável sem evidência automatizada — dono Pôti, prazo 2026-12-21, re-verificação na auditoria seguinte (regra 23); evidência genérica removida na auditoria quíntupla 15/12/2026 (A65) |
+| Estresse | GAP | aplicável sem evidência automatizada — dono Pôti, prazo 2026-12-21, re-verificação na auditoria seguinte (regra 23); evidência genérica removida na auditoria quíntupla 15/12/2026 (A65) |
+| Soak | GAP | aplicável sem evidência automatizada — dono Pôti, prazo 2026-12-21, re-verificação na auditoria seguinte (regra 23); evidência genérica removida na auditoria quíntupla 15/12/2026 (A65) |
+| Spike | GAP | aplicável sem evidência automatizada — dono Pôti, prazo 2026-12-21, re-verificação na auditoria seguinte (regra 23); evidência genérica removida na auditoria quíntupla 15/12/2026 (A65) |
 | Segurança SAST | evidência | CodeQL/Semgrep bloqueante no CI (A3/A19) |
 | Segurança DAST | N/A | sem site publicado |
 | Segurança IAST | N/A | sem runtime instrumentável em produção (sem servidor hospedado próprio) |
 | SCA | evidência | SCA + Dependabot + SBOM no CI (A2/A25) |
 | Secret scan | evidência | Gitleaks + TruffleHog bloqueantes (A1/A42/A51) |
 | Fuzz | evidência | fuzz de parsers/entradas no CI (A46) |
-| Pentest | evidência | suite adversarial executando no CI: tests/adversario.test.ts + ZAP DAST no CI |
+| Pentest | GAP | aplicável sem evidência automatizada — dono Pôti, prazo 2026-12-21, re-verificação na auditoria seguinte (regra 23) |
 | Mutação | evidência | Stryker 10.1.1 em src/lib/utils.ts (ignoreStatic, concurrency 4), workflow mutacao.yml semanal + manual (`npm run test:mutation`); score medido 82.81% (106 mortos, 22 sobreviventes), break ratchet 77 |
-| Property-based | evidência | teste novo ESP-14 2026-12-21 em tests/esp14-qa.test.ts rodando no CI: propriedades com semente fixa: invariantes de dados, links internos, ids únicos e roundtrip de formatação pt-BR |
+| Property-based | GAP | aplicável sem evidência automatizada — dono Pôti, prazo 2026-12-21, re-verificação na auditoria seguinte (regra 23) |
 | Snapshot | evidência | baseline visual versionada em tests/visual/baseline.png + snapshot local sincronizado com .git/HEAD conferido contra o remoto |
 | Compatibilidade | evidência | matriz de 3 sistemas operacionais no CI (.github/workflows/ci.yml) |
-| Dispositivo | evidência | teste novo ESP-14 2026-12-21 em tests/esp14-qa.test.ts rodando no CI: viewport, breakpoints/fluid no CSS e alvo de toque da página principal |
+| Dispositivo | GAP | aplicável sem evidência automatizada — dono Pôti, prazo 2026-12-21, re-verificação na auditoria seguinte (regra 23) |
 | Responsivo | evidência | screenshot + asserções de overflow/sobreposição em desktop 1440, tablet 768 e mobile 390 em scripts/qa-visual.mjs no CI (job elevacao-ui) |
 | Offline/PWA | N/A | sem PWA nem site publicado |
-| Migração/dados | N/A | sem banco, sem estado persistido e sem dataset versionado: nada a migrar; entrada é validada na borda a cada uso |
+| Migração/dados | GAP | aplicável sem evidência automatizada — dono Pôti, prazo 2026-12-21, re-verificação na auditoria seguinte (regra 23) |
 | Backup/restore | evidência | testes Rust de exportar/importar cofre (src-tauri/src/vault.rs) |
-| Caos/resiliência | evidência | teste novo ESP-14 2026-12-21 em tests/esp14-qa.test.ts rodando no CI: injeção de falha: servidor que trava/recusa, timeout do cliente e recuperação na chamada seguinte |
+| Caos/resiliência | GAP | aplicável sem evidência automatizada — dono Pôti, prazo 2026-12-21, re-verificação na auditoria seguinte (regra 23); evidência genérica removida na auditoria quíntupla 15/12/2026 (A65) |
 | Observabilidade | N/A | app desktop offline, sem rede nem servidor (superfície inexistente) |
 | Aceitação/UAT | evidência | critérios e demo no README; revisão do Manoel pós-publicação |
 | Regressão | evidência | suíte completa a cada push/PR no CI |
-| Smoke/sanidade | evidência | smoke/uptime pós-deploy agendado (.github/workflows/uptime.yml) |
+| Smoke/sanidade | GAP | aplicável sem evidência automatizada — dono Pôti, prazo 2026-12-21, re-verificação na auditoria seguinte (regra 23) |
 | Exploratório | evidência | sessão exploratória da auditoria quíntupla 14/12/2026 (frentes 1–5, cético A54) |
-| i18n | evidência | teste novo ESP-14 2026-12-21 em tests/esp14-qa.test.ts rodando no CI: locale pt-BR (moeda/data/fuso America/Sao_Paulo), lang e charset da página |
+| i18n | GAP | aplicável sem evidência automatizada — dono Pôti, prazo 2026-12-21, re-verificação na auditoria seguinte (regra 23) |
 | Usabilidade | evidência | interface demo testável (regra 20) |
 | Conformidade LGPD | evidência | THREAT-MODEL + minimização (B7/catálogo linha 29) |
 | Firmware/HIL | N/A | sem firmware/hardware |
 
-GAPs abertos nesta data: nenhum (resolução ESP-14 2026-12-21; ver seção abaixo).
+GAPs abertos nesta data (dono Pôti, prazo 2026-12-21): Carga, Estresse, Soak, Spike, Pentest, Property-based, Dispositivo, Migração/dados, Caos/resiliência, Smoke/sanidade, i18n. (Atualizado na auditoria quíntupla 17/12/2026: E2E/UI e Responsivo saíram de GAP com QA visual 3 viewports + console-zero + estados carregando/vazio/erro testados.) (Atualizado na elevação onda 8, 16/12/2026: acessibilidade, visual/regressão, performance, mutação e snapshot saíram de GAP com ferramenta real; ver seção da onda.)
 
 
 ## Elevação onda 8 — 16/12/2026 (piso dos 694, baseline v2.28 A81–A91)
@@ -71,7 +71,3 @@ GAPs abertos nesta data: nenhum (resolução ESP-14 2026-12-21; ver seção abai
 - Coverage de src/lib baixa porque src/lib/api.ts (ponte Tauri) não tem teste com mock; threshold ratchet no medido, próxima subida exige mock da ponte. Monolito: src/index.css tem 832 linhas (>800) — divisão aguarda frente de design/interface; guarda de código de UI ≤800 ativa para js/ts/tsx/html.
 - Restante honesto: demais GAPs da tabela seguem abertos com dono/prazo;
   GAP não é conformidade.
-
-## Resolução ESP-14 QA — 2026-12-21 (ordem do Manoel: tudo integral)
-
-Linhas GAP fechadas nesta passada: 11 (8 com teste novo executando no CI, 2 com evidência real já existente citada na linha, 1 N/A justificado por superfície inexistente). Nenhuma linha virou evidência sem teste executando ou artefato/job citado.

@@ -1,3 +1,4 @@
+import AvisoAtualizacao from "./components/AvisoAtualizacao";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import LockScreen from "./components/LockScreen";
 import { createVaultApi, type Note, type NoteSummary, type VaultApi } from "./lib/api";
@@ -340,6 +341,7 @@ export default function App() {
 
   return (
     <main className="app">
+      <AvisoAtualizacao />
       {api.mode === "demo" && (
         <div className="demo-strip">
           Modo demonstração no navegador (WebCrypto/PBKDF2) — o app desktop usa Argon2id + AES-256-GCM no Rust.

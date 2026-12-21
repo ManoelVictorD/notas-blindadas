@@ -21,6 +21,7 @@ const INVENTARIO_API = [
   "TAURI get_note",
   "TAURI get_settings",
   "TAURI import_backup",
+  "TAURI instalar_atualizacao",
   "TAURI list_folders",
   "TAURI list_notes",
   "TAURI list_tags",
@@ -31,10 +32,12 @@ const INVENTARIO_API = [
   "TAURI suggest_backup_path",
   "TAURI unlock_vault",
   "TAURI vault_status",
+  "TAURI verificar_atualizacao",
 ];
 
 function comandosInvocados(): string[] {
-  const t = readFileSync(join(RAIZ, "src/lib/api.ts"), "utf8");
+  const t = readFileSync(join(RAIZ, "src/lib/api.ts"), "utf8")
+    + readFileSync(join(RAIZ, "src/components/AvisoAtualizacao.tsx"), "utf8");
   const eps = new Set<string>();
   for (const m of t.matchAll(/\binvoke(?:<[^>]*>)?\(\s*"([a-z_]+)"/g)) {
     eps.add("TAURI " + m[1]);

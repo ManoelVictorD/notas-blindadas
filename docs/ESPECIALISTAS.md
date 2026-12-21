@@ -20,13 +20,13 @@ em cada linha; departamento sem superfície é N/A justificado, nunca pulado.
 | ESP-05 | Back-end/API | N/A | sem servidor/API/banco: superfície inexistente; o aplicável (validação local, contratos internos) está em ESP-02/11/14 |
 | ESP-06 | Dados/BI | PASSA | baseline/arsenal da disciplina → arquivo do cofre validado com teto de tamanho antes de parse; backup/restauração tratados |
 | ESP-07 | Mobile | N/A | sem app mobile/loja: superfície inexistente; responsivo web conferido em ESP-03/16 |
-| ESP-08 | Desktop | PASSA | baseline/arsenal da disciplina → Tauri: matriz ubuntu/windows/macos no CI (macOS mantido mesmo com fila de runner), instaladores por desenho do workflow |
+| ESP-08 | Desktop | PASSA no gratuito integral; NÃO PASSA só no pago nomeado | Instância única, updater Tauri com assinatura minisign verificada pelo plugin (chave pública no config, privada só como secret do Actions), capabilities mínimas só da janela main (A161), CSP fechada, matriz Windows/macOS/Linux com build e fumaça no CI, release com SHA256SUMS + cosign keyless verificado + SBOM por SO e macOS ad-hoc, tudo aplicado e verificado em 2026-12-21; impossível sem pagar, nomeado com fonte em `docs/DESKTOP.md`: Authenticode Windows (certificado pago; rota gratuita SignPath Foundation exige aplicação do mantenedor) e Developer ID + notarização macOS (Apple Developer Program, US$ 99/ano) |
 | ESP-09 | IoT/embarcado | N/A | sem firmware/hardware: superfície inexistente |
 | ESP-10 | Cloud/DevOps/SRE | PASSA | baseline/arsenal da disciplina → CI multiplataforma + scorecard/secret-scan/socket; custo zero |
 | ESP-11 | Segurança ofensiva | PASSA | baseline/arsenal da disciplina → senha errada, cofre adulterado e estados de erro exercidos em teste de UI com API mockada |
 | ESP-12 | Segurança defensiva/AppSec | PASSA | baseline/arsenal da disciplina → CodeQL/Semgrep/Trivy/Gitleaks/SBOM/zizmor no CI; CSP restritiva; canário A49 |
 | ESP-13 | Privacidade/LGPD/governança IA | PASSA | baseline/arsenal da disciplina → notas só no aparelho, sem conta e sem envio; minimização por desenho |
-| ESP-14 | QA/testes todas camadas | PASSA | baseline/arsenal da disciplina → estados UI testados no DOM visível, axe, regressão visual com baseline, mutação. resolução ESP-14 2026-12-21: 11 linhas GAP da MATRIZ-TESTES fechadas (8 teste novo no CI, 2 evidência existente citada, 1 N/A por superfície); matriz sem GAP. |
+| ESP-14 | QA/testes todas camadas | PASSA | baseline/arsenal da disciplina → estados UI testados no DOM visível, axe, regressão visual com baseline, mutação |
 | ESP-15 | Performance | PASSA | baseline/arsenal da disciplina → budget medido em bytes/ms no qa-visual, sem subir teto |
 | ESP-16 | Acessibilidade | PASSA | baseline/arsenal da disciplina → landmark main único, username oculto para gerenciadores, axe sem critical/serious |
 | ESP-17 | Código limpo/higiene | PASSA | baseline/arsenal da disciplina → eslint+tsc+cargo fmt/clippy -D warnings; monolito Rust fatiado abaixo do teto |
@@ -103,3 +103,13 @@ Correção das classes `wf-codeql-linguagens` da auditoria intermediária de 202
 | AUD-09 Cético | PASSA | Diff conferido arquivo a arquivo contra o HEAD sincronizado; nenhum gate enfraquecido; CI@HEAD e alertas relidos ao vivo após o push |
 
 AUD PASSA — Onda G5, 2026-12-19.
+
+## Resolução integral ESP-08 em 2026-12-21
+
+Ordem de Manoel: tudo integral, nada pela metade, gratuito sempre.
+Fechado nesta passada: instância única, updater assinado com
+minisign, capabilities mínimas por janela, CSP fechada, matriz
+Windows/macOS/Linux com fumaça, release com SHA256SUMS, cosign
+keyless verificado, SBOM por SO e macOS ad-hoc. Resta só o
+impossível sem pagar, nomeado com fonte em `docs/DESKTOP.md`:
+Authenticode e notarização.

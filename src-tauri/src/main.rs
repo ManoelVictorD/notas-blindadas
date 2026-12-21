@@ -192,8 +192,52 @@ fn set_auto_lock(minutes: u32, state: State<AppState>) -> Result<(), String> {
     vault.set_auto_lock(minutes).map_err(map_err)
 }
 
+/// Checagem de atualizacao assinada (ESP-08): o plugin updater confere
+/// a assinatura minisign do pacote contra a chave publica embutida no
+/// tauri.conf.json antes de instalar; pacote sem assinatura valida e
+/// recusado pelo proprio plugin (a verificacao nao pode ser desligada).
+/// Sem rede ou sem release nova, falha em silencio e o app segue local.
+/// A instalacao so acontece com confirmacao da pessoa na interface
+/// (comando `instalar_atualizacao`), nunca automatica em silencio.
+#[tauri::command]
+async fn verificar_atualizacao(app: tauri::AppHandle) -> Result<Option<String>, String> {
+    use tauri_plugin_updater::UpdaterExt;
+    let updater = app.updater().map_err(|e| e.to_string())?;
+    match updater.check().await {
+        Ok(Some(update)) => Ok(Some(update.version)),
+        Ok(None) => Ok(None),
+        Err(_) => Ok(None),
+    }
+}
+
+#[tauri::command]
+async fn instalar_atualizacao(app: tauri::AppHandle) -> Result<bool, String> {
+    use tauri_plugin_updater::UpdaterExt;
+    let updater = app.updater().map_err(|e| e.to_string())?;
+    let update = updater.check().await.map_err(|e| e.to_string())?;
+    match update {
+        Some(update) => {
+            update
+                .download_and_install(|_, _| {}, || {})
+                .await
+                .map_err(|e| e.to_string())?;
+            app.restart();
+        }
+        None => Ok(false),
+    }
+}
+
 fn main() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            use tauri::Manager;
+            if let Some(janela) = app.get_webview_window("main") {
+                let _ = janela.unminimize();
+                let _ = janela.set_focus();
+            }
+        }))
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         .setup(|app| {
             let dir = vault_dir(app.handle());
             let _ = std::fs::create_dir_all(&dir);
@@ -204,6 +248,8 @@ fn main() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            verificar_atualizacao,
+            instalar_atualizacao,
             vault_status,
             create_vault,
             unlock_vault,

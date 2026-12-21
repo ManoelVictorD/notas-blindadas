@@ -1,1 +1,72 @@
-{"$schema":"https://schema.tauri.app/config/2","app":{"security":{"csp":"default-src 'self'; img-src 'self' data: asset: https://asset.localhost; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"},"windows":[{"height":780,"minHeight":580,"minWidth":960,"title":"Notas Blindadas","width":1180}]},"build":{"beforeBuildCommand":"npm run build","beforeDevCommand":"npm run dev","devUrl":"http://localhost:1420","frontendDist":"../dist"},"bundle":{"active":true,"category":"Productivity","icon":["icons/32x32.png","icons/128x128.png","icons/128x128@2x.png","icons/icon.png","icons/icon.ico","icons/icon.icns"],"linux":{"deb":{"depends":["libwebkit2gtk-4.1-0","libappindicator3-1"]}},"macOS":{"minimumSystemVersion":"10.13"},"targets":"all","windows":{"nsis":{"installMode":"currentUser"}}},"identifier":"com.manoelvictor.notas-blindadas","productName":"notas-blindadas","version":"1.0.0"}
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "app": {
+    "security": {
+      "csp": "default-src 'self'; img-src 'self' data: asset: https://asset.localhost; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'; connect-src 'none'; script-src 'self'"
+    },
+    "windows": [
+      {
+        "height": 780,
+        "minHeight": 580,
+        "minWidth": 960,
+        "title": "Notas Blindadas",
+        "width": 1180,
+        "label": "main"
+      }
+    ]
+  },
+  "build": {
+    "beforeBuildCommand": "npm run build",
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:1420",
+    "frontendDist": "../dist"
+  },
+  "bundle": {
+    "active": true,
+    "category": "Productivity",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.png",
+      "icons/icon.ico",
+      "icons/icon.icns"
+    ],
+    "linux": {
+      "deb": {
+        "depends": [
+          "libwebkit2gtk-4.1-0",
+          "libappindicator3-1"
+        ]
+      }
+    },
+    "macOS": {
+      "minimumSystemVersion": "10.13",
+      "signingIdentity": "-"
+    },
+    "targets": [
+      "deb",
+      "appimage",
+      "nsis",
+      "dmg",
+      "app"
+    ],
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser"
+      }
+    },
+    "createUpdaterArtifacts": true
+  },
+  "identifier": "com.manoelvictor.notas-blindadas",
+  "productName": "notas-blindadas",
+  "version": "1.0.0",
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEQxQUQ4MTAxOTMyQzkyRTgKUldUb2tpeVRBWUd0MFprQ010MXVTNzBYS2NnOHdRSUU5N2FkY2Exc25VckxERGNldWVuenJQYUEK",
+      "endpoints": [
+        "https://github.com/ManoelVictorD/notas-blindadas/releases/latest/download/latest.json"
+      ]
+    }
+  }
+}
