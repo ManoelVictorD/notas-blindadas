@@ -150,6 +150,11 @@ dependencies:
         commit: 'sha1-bbc44d14a204704ccc493733616cd1e93a0321ec'
         owner_id: 44036562
         repo_id: 476372928
+    'actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020':
+        ref: 'v4.4.0'
+        commit: 'sha1-49933ea5288caeca8642d1e84afbd3f7d6820020'
+        owner_id: 44036562
+        repo_id: 189476904
     'actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce':
         ref: 'v7.2.0'
         commit: 'sha1-8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce'
