@@ -2,3 +2,41 @@
 .skip-link{position:absolute;left:-9999px;top:0;padding:.6rem 1rem;background:#111827;color:#fff;z-index:9999}
 .skip-link:focus{left:0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+/* Cores forcadas (ESP-16): cofre travado, nota selecionada, erro de senha e toast nao dependem so da cor; selecionado vira Highlight, erro ganha borda forte e o vazio ganha tracejado. */
+@media (forced-colors: active) {
+  body { background: Canvas; color: CanvasText; }
+  a { color: LinkText; }
+  button, input[type="button"], input[type="submit"] {
+    background: ButtonFace; color: ButtonText;
+    border: 1px solid ButtonText; box-shadow: none; }
+  button:disabled, input:disabled, select:disabled {
+    color: GrayText; border-color: GrayText; }
+  input, select, textarea { background: Field; color: FieldText;
+    border: 1px solid ButtonText; }
+  input[type="checkbox"], input[type="radio"], input[type="range"] {
+    accent-color: Highlight; }
+  :focus-visible { outline: 3px solid Highlight; outline-offset: 2px; }
+  .skip-link, .pular { background: Canvas; color: LinkText;
+    border: 1px solid CanvasText; }
+  ::selection { background: Highlight; color: HighlightText; }
+  .lock-card, .note-card, .modal, .editor, .sidebar { background: Canvas;
+    color: CanvasText; border: 1px solid CanvasText; box-shadow: none; }
+  .btn, .btn-lime, .btn-olive, .btn-ghost, .header-btn {
+    background: ButtonFace; color: ButtonText;
+    border: 1px solid ButtonText; }
+  .btn-danger-ghost { border: 2px solid ButtonText; font-weight: bold; }
+  .note-card.selected, .side-item.active, .side-item[aria-current="true"] {
+    background: Highlight; color: HighlightText;
+    border: 2px solid Highlight; font-weight: bold; }
+  .lock-error, .modal-error, .error { border: 2px solid Highlight;
+    font-weight: bold; text-decoration: underline; }
+  .empty-list, .editor-empty { border: 1px dashed CanvasText; }
+  .dirty, .editor-status { font-weight: bold; text-decoration: underline; }
+  .tag-chip, .demo-banner, .demo-strip { border: 1px solid CanvasText; }
+  .toast { background: Canvas; color: CanvasText;
+    border: 2px solid Highlight; }
+  .field input, .lock-input, .folder-input, .tags-input,
+  .header-search input { background: Field; color: FieldText;
+    border: 1px solid ButtonText; }
+}
