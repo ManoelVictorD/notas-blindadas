@@ -29,7 +29,7 @@ export default function LockScreen({ mode, hasVault, busy, error, onUnlock, onCr
         return;
       }
       if (password !== confirm) {
-        setLocalError("As senhas não conferem — digite a mesma senha nos dois campos.");
+        setLocalError("As senhas não conferem, digite a mesma senha nos dois campos.");
         return;
       }
       setSpinning(true);
@@ -50,7 +50,7 @@ export default function LockScreen({ mode, hasVault, busy, error, onUnlock, onCr
       <div className="lock-card">
         {mode === "demo" && (
           <p className="demo-banner">
-            Modo demonstração no navegador — o cofre aqui usa WebCrypto
+            Modo demonstração no navegador, o cofre aqui usa WebCrypto
             (PBKDF2) só para testar a interface. As notas de verdade vivem no
             app desktop, com Argon2id + AES-256-GCM no Rust.
           </p>
@@ -67,7 +67,7 @@ export default function LockScreen({ mode, hasVault, busy, error, onUnlock, onCr
         <p className="lock-sub">
           {hasVault
             ? "Seu cofre está trancado. Só a senha mestra abre."
-            : "Crie seu cofre. A senha mestra é a única chave — se esquecê-la, ninguém (nem nós) abre suas notas."}
+            : "Crie seu cofre. A senha mestra é a única chave, se esquecê-la, ninguém (nem nós) abre suas notas."}
         </p>
         <form className="lock-form" onSubmit={submit}>
           <input type="text" name="username" autoComplete="username" value="cofre-local" readOnly hidden aria-hidden="true" tabIndex={-1} />
@@ -108,7 +108,7 @@ export default function LockScreen({ mode, hasVault, busy, error, onUnlock, onCr
         <p className="lock-hint">
           <strong>Nada sai desta máquina.</strong> Sem conta, sem nuvem, sem
           telemetria. Suas notas são cifradas com AES-256-GCM e a chave nasce
-          da sua senha com Argon2id — a senha nunca é guardada.
+          da sua senha com Argon2id, a senha nunca é guardada.
         </p>
       </div>
     </main>

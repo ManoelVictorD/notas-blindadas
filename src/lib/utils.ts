@@ -25,7 +25,7 @@ export function validatePasswordClient(password: string): string | null {
     return "A senha mestra tem no máximo 256 caracteres.";
   }
   if (chars.every((c) => c === chars[0]) || COMMON_PASSWORDS.includes(password.toLowerCase())) {
-    return "Essa senha é comum demais — escolha outra.";
+    return "Essa senha é comum demais, escolha outra.";
   }
   return null;
 }

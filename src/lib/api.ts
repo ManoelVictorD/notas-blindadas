@@ -239,7 +239,7 @@ class DemoApi implements VaultApi {
   }
 
   private async persist(notes: Map<string, Note> = this.notes) {
-    if (!this.key || !this.salt) throw new Error("cofre travado — destrave antes de continuar");
+    if (!this.key || !this.salt) throw new Error("cofre travado, destrave antes de continuar");
     const envelopes = await this.encryptNotes(this.key, notes);
     const file = this.readFile();
     if (!file) throw new Error("cofre não encontrado");
@@ -287,7 +287,7 @@ class DemoApi implements VaultApi {
     if (this.failedAttempts > 5) {
       const waitMs = Math.min(60, 2 ** (this.failedAttempts - 5)) * 1000;
       if (Date.now() - this.lastFailedAt < waitMs) {
-        throw new Error("muitas tentativas — aguarde alguns segundos");
+        throw new Error("muitas tentativas, aguarde alguns segundos");
       }
     }
   }
@@ -346,7 +346,7 @@ class DemoApi implements VaultApi {
   }
 
   private requireUnlocked(): CryptoKey {
-    if (!this.key) throw new Error("cofre travado — destrave antes de continuar");
+    if (!this.key) throw new Error("cofre travado, destrave antes de continuar");
     return this.key;
   }
 

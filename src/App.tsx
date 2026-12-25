@@ -131,7 +131,7 @@ export default function App() {
       await api.createVault(password);
       setLocked(false);
       await refreshStatus();
-      showToast("Cofre criado. Guarde bem a senha mestra — ela não tem recuperação.");
+      showToast("Cofre criado. Guarde bem a senha mestra, ela não tem recuperação.");
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -302,7 +302,7 @@ export default function App() {
       setOldPassword("");
       setNewPassword("");
       setNewPasswordConfirm("");
-      showToast("Senha mestra trocada — todas as notas foram re-cifradas.");
+      showToast("Senha mestra trocada, todas as notas foram re-cifradas.");
     } catch (e) {
       setModalError(e instanceof Error ? e.message : String(e));
     }
@@ -344,7 +344,7 @@ export default function App() {
       <AvisoAtualizacao />
       {api.mode === "demo" && (
         <div className="demo-strip">
-          Modo demonstração no navegador (WebCrypto/PBKDF2) — o app desktop usa Argon2id + AES-256-GCM no Rust.
+          Modo demonstração no navegador (WebCrypto/PBKDF2), o app desktop usa Argon2id + AES-256-GCM no Rust.
         </div>
       )}
       <header className="app-header">
@@ -416,7 +416,7 @@ export default function App() {
             {filteredNotes.length === 0 && (
               <p className="empty-list">
                 {notes.length === 0
-                  ? "Seu cofre está vazio.\nCrie a primeira nota — ela já nasce cifrada."
+                  ? "Seu cofre está vazio.\nCrie a primeira nota, ela já nasce cifrada."
                   : "Nenhuma nota bate com esse filtro."}
               </p>
             )}
@@ -429,7 +429,7 @@ export default function App() {
                 onMouseLeave={untiltCard}
               >
                 <h4>{n.title}</h4>
-                <p>{n.preview || "—"}</p>
+                <p>{n.preview || "-"}</p>
                 <div className="note-meta">
                   <span className="note-folder">{n.folder}</span>
                   <span title={formatDateTime(n.updated_at)}>{relativeTime(n.updated_at)}</span>
@@ -446,7 +446,7 @@ export default function App() {
               <p>
                 <strong>Escolha uma nota</strong> na lista ou crie uma nova.
                 <br />
-                Tudo que você escrever aqui só existe cifrado — fora do cofre,
+                Tudo que você escrever aqui só existe cifrado, fora do cofre,
                 ninguém lê.
               </p>
             </div>
@@ -493,7 +493,7 @@ export default function App() {
               </div>
               <div className="editor-body">
                 <textarea
-                  placeholder="Escreva aqui. Senhas, ideias, segredos de negócio — tudo cifrado antes de tocar o disco."
+                  placeholder="Escreva aqui. Senhas, ideias, segredos de negócio, tudo cifrado antes de tocar o disco."
                   value={draft.body}
                   onChange={(e) => {
                     setDraft({ ...draft, body: e.target.value });
@@ -504,10 +504,10 @@ export default function App() {
               <div className="editor-foot">
                 <span className={`editor-status${dirty ? " dirty" : ""}`}>
                   {dirty
-                    ? "Alterações não salvas — Ctrl+S para guardar"
+                    ? "Alterações não salvas, Ctrl+S para guardar"
                     : draft.id
                       ? `Última edição ${formatDateTime(draft.updated_at)}`
-                      : "Nota nova — ainda não guardada"}
+                      : "Nota nova, ainda não guardada"}
                 </span>
                 <div className="editor-actions">
                   {draft.id && (
@@ -571,7 +571,7 @@ export default function App() {
                 Importar backup cifrado
               </button>
               <span className="hint">
-                O backup é o próprio cofre, já cifrado — dá para guardar num
+                O backup é o próprio cofre, já cifrado, dá para guardar num
                 pen drive ou HD externo. Sem a senha mestra, ele não abre.
               </span>
             </div>
