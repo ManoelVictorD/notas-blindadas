@@ -17,3 +17,101 @@ ponta a ponta por um usuário novo seguindo o "Como usar".
   (ver PRIVACY.md quando aplicável).
 - Acessível por teclado, com foco visível e movimento reduzido.
 - Regressão coberta por teste automatizado no CI.
+
+## ESP-01 Produto: práticas vigentes (passada de 26/12/2026)
+
+Registro de produto sem número inventado: hipótese aparece como hipótese, sem amostra, usuário ou métrica afirmada. Medição é local quando existir, sem telemetria de terceiros afirmada.
+
+### Feature toggles com ciclo de vida
+
+Fonte: Hodgson e Fowler, Feature Toggles. Todo toggle admitido tem tipo, dono, prazo ou condição de remoção e teste nos dois estados; experimento só liga com hipótese e métrica de guarda registradas antes.
+
+| Toggle | Tipo | Dono | Remoção | Teste nos dois estados |
+|---|---|---|---|---|
+| travamento automático por inatividade configurável | ops | mantenedor | sem remoção, é proteção central revisada a cada faixa nova | trava no prazo escolhido e não trava com uso ativo |
+| exportação e importação do cofre cifrado | liberação | mantenedor | remover se o formato de backup mudar com migração provada | backup importado com a mesma senha e recusado com outra |
+
+### Árvore de oportunidade e solução (OST)
+
+North Star (definição registrada, sem telemetria afirmada): notas sensíveis guardadas e reabertas só no computador do dono, cifradas por nota, sem conta, sem nuvem e sem telemetria. Definição registrada sem telemetria coletada hoje; medição local, sem inventar dado.
+
+Oportunidades a partir da dor real:
+- nota sensível em texto puro é lida por quem lê o arquivo
+- nota na nuvem é lida pelo fornecedor e por quem invade a conta
+- título, pasta e tag legíveis já entregam o assunto do segredo
+- cofre aberto esquecido expõe tudo para quem passa
+
+Soluções comparadas:
+
+| Solução | Decisão | Motivo |
+|---|---|---|
+| cofre desktop com AES-256-GCM por nota e Argon2id da senha mestra | adotada | nem título nem tag ficam legíveis no disco |
+| pasta com senha no sistema operacional | descartada | metadado e conteúdo seguem legíveis para quem tem acesso |
+| sincronização em nuvem com conta | descartada | cria o fornecedor que o produto promete não ter |
+
+Hipótese e teste de suposição com limiar antes de construir: ver o arquivo do cofre sem um byte legível convence quem guarda segredo a migrar da nota em texto puro. Teste: criar cofre, escrever nota, fechar e inspecionar o arquivo; limiar hipotético de nenhum trecho legível. Sem amostra coletada.
+
+### Kano (hipótese, sem amostra)
+
+Classificação hipotética com 2 itens por classe nas classes obrigatória, desempenho, atrativa, indiferente e reversa, sem questionário aplicado e sem coeficiente inventado. Regra de decisão: obrigatória incompleta reprova lançamento; indiferente e reversa só permanecem ou são recusadas com a justificativa registrada.
+
+| Funcionalidade | Classe Kano | Justificativa |
+|---|---|---|
+| tudo cifrado, inclusive título, pasta e tag | obrigatória | metadado legível já vaza o segredo |
+| senha mestra nunca guardada, nem como hash | obrigatória | guardar a senha anula o cofre |
+| busca em memória sem acento e sem caixa | desempenho | quanto mais rápido achar a nota, maior o uso diário |
+| travamento automático por inatividade | desempenho | protege o cofre esquecido aberto |
+| backup que é o próprio cofre cifrado | atrativa | trocar de máquina sem expor texto puro |
+| atraso progressivo após falhas de senha | atrativa | desacelera tentativa de adivinhar a senha |
+| tema visual do cofre | indiferente | não protege segredo; justificativa registrada |
+| contador decorativo de notas | indiferente | ajuda pouco; mantido só com custo baixo |
+| recuperação de senha por e-mail | reversa | criaria caminho de entrada sem a senha; recusada |
+| sincronização automática em nuvem | reversa | anula o só no seu computador; recusada |
+
+### CD3: custo de atraso dividido pela duração
+
+Custo de atraso por semana em ordem de grandeza declarada como estimativa de produto, unidade relativa de 1 a 10, sem dado financeiro medido. Duração até resultado utilizável em semanas. Fila ordenada da maior para a menor razão; dependência obrigatória e item de data fixa não são substituídos pela razão.
+
+| Item candidato | Custo de atraso por semana (estimativa) | Duração até utilizável (semanas) | CD3 |
+|---|---:|---:|---:|
+| guia de migração de notas em texto puro para o cofre | 8 | 1 | 8,00 |
+| lembrete local de backup cifrado antigo | 7 | 1 | 7,00 |
+| importação guiada de arquivo de texto para nota cifrada | 6 | 2 | 3,00 |
+| busca com destaque do trecho encontrado em memória | 5 | 2 | 2,50 |
+| relatório local de saúde do cofre sem conteúdo | 4 | 2 | 2,00 |
+
+### Pré-mortem
+
+Premissa: daqui a um ano o produto fracassou de forma espetacular e pública. Causas plausíveis específicas, cada uma convertida em mitigação, sinal de alerta precoce ou decisão registrada, com dono:
+
+- Causa: usuário esquece a senha mestra e perde o cofre. Resposta: mitigação: aviso claro de que não há recuperação e backup cifrado; dono: mantenedor.
+- Causa: falha de escrita deixa o cofre pela metade. Resposta: mitigação: escrita atômica com temporário, rename e sync; dono: mantenedor.
+- Causa: nota adulterada é aceita como íntegra. Resposta: sinal precoce: tag GCM com AAD rejeita adulteração em teste; decisão: destrave falha fechado; dono: mantenedor.
+- Causa: chave fica na memória após travar. Resposta: mitigação: chave zerada no travamento e notas descartadas; dono: mantenedor.
+- Causa: usuário confia segredo além do que o modelo de ameaça cobre. Resposta: mitigação: limites ditos no THREAT-MODEL e na entrada do app; dono: mantenedor.
+
+### Mapeamento de suposições
+
+Cada crença classificada em desejabilidade, viabilidade ou factibilidade e posicionada por importância e evidência observável. O quadrante importante e sem evidência é testado primeiro; opinião sem observação conta como ausência de evidência.
+
+| Suposição | Tipo | Importância | Evidência | Teste do quadrante importante sem evidência | Decisão registrada |
+|---|---|---|---|---|---|
+| quem anota segredo prefere cofre local a nuvem de fornecedor | desejabilidade | alta | baixa | tarefa de guardar e reabrir uma nota sensível de exemplo | perseverar local; pivotar a mensagem se a nuvem for pedida |
+| senha mestra de 12 caracteres é aceita sem abandono | desejabilidade | alta | baixa | criar cofre observando atrito na senha | perseverar; guiar melhor se houver abandono |
+| Argon2id nos parâmetros atuais destrava sem espera sofrível | viabilidade | média | média | medir destrave local em máquina comum | perseverar; ajustar parâmetro com evidência |
+| busca em memória basta para o volume de notas do dono | viabilidade | média | baixa | cofre sintético com muitas notas buscado localmente | perseverar; indexar em memória se travar |
+| backup cifrado é entendido como cópia segura | desejabilidade | média | baixa | exportar e importar em outra pasta observando dúvidas | perseverar; reforçar guia se houver medo de vazar |
+| manutenção cripto cabe sem depender de serviço externo | factibilidade | média | média | revisar dependência cripto e medir o esforço | perseverar se o ciclo for curto |
+
+### Mapa de impacto
+
+Objetivo mensurável no centro, atores que podem ajudar ou bloquear, impacto como mudança de comportamento observável, entregável ligado a impacto nomeado e suposição testável, sem entrega órfã. Fonte: Gojko Adzic, Impact Mapping. Replanejamento registrado quando o impacto for atingido ou a entrega não mover o comportamento.
+
+Objetivo: notas sensíveis guardadas e reabertas só no computador do dono, cifradas por nota, sem conta, sem nuvem e sem telemetria.
+
+| Ator | Impacto (comportamento observável) | Entregável | Suposição testável |
+|---|---|---|---|
+| profissional que anota segredo | migra a nota sensível do texto puro para o cofre | guia de migração | ver o arquivo ilegível convence |
+| dono do cofre | trava o cofre ao se afastar, ou deixa o automático travar | travamento por inatividade | o prazo escolhido é respeitado |
+| quem troca de máquina | leva o backup cifrado e importa com a mesma senha | exportação do cofre cifrado | importar não expõe texto puro |
+| mantenedor | recusa atalho que enfraqueça a cifra | modelo de ameaça publicado | o limite dito evita confiança excessiva |
