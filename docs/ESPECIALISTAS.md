@@ -121,3 +121,34 @@ Veredito ESP-01: PASSA nesta passada, amarrado ao HEAD base `0ec14d8a23e6706ae28
 ## ESP-01 Produto, passada de 29/12/2026
 
 Base relida no remoto antes da edição: `fb7fbfec41f0` (`fb7fbfec41f01b6b007a55453bec1d55ce2af6ac`). Aplicado em `docs/PRODUTO.md`, preservando tudo o que existia: teste de porta falsa com funcionalidade candidata específica deste produto, ponto de entrada honesto, hipótese e limiar de decisão definidos antes da exposição, registro do resultado declarado como não executado até a janela rodar e retirada da porta ao fim da janela; e sensibilidade de preço de Van Westendorp com conceito precificado e unidade de cobrança declarados antes da coleta, perfil e amostra alvo como estimativa, as quatro perguntas abertas, critério para resposta inválida fora das curvas, curvas acumuladas e faixa aceitável entre o ponto de barateza marginal e o ponto de encarecimento marginal, com ponto de indiferença e ponto ótimo somente como referência de percepção e decisão cruzada com custo, margem e teste real de compra. Nenhum número, demanda, amostra ou preço inventado como fato; estimativa declarada como estimativa e coleta não executada registrada como tal. Vereditos existentes das demais disciplinas preservados sem alteração.
+
+## Registro de 29/12/2026, ESP-08 a ESP-14, base `bc15b65f1061811f41c16d8909e24989e6faae70`
+
+Cofre de notas em Tauri, cifrado no próprio computador, com a correção
+de cargo audit desta manhã preservada.
+
+- ESP-08 desktop: N/A nomeado. É Tauri, não Electron; não há
+  experimentalFeatures, enableBlinkFeatures nem contextBridge neste
+  repo, buscado em código e manifestos.
+- ESP-09 IoT: N/A. Sem firmware nem dispositivo; senha única de
+  aparelho não se confunde com a senha mestra do cofre, que já tem
+  piso próprio provado em teste.
+- ESP-10 cloud e SRE: N/A com decisão. Cofre local com tetos de 1 MiB
+  por nota, 200 caracteres de título e 20 tags em docs/SLO.md, 0
+  processos de servidor; sem Kubernetes, sem PodDisruptionBudget.
+- ESP-11 ofensiva: N/A buscado. Sem servidor HTTP, sem parâmetro de
+  consulta, corpo ou cookie e sem limite de uso único disputado em
+  paralelo; abrir o cofre é ato local da pessoa.
+- ESP-12 defensiva e AppSec: PASSA. Integridade da versão publicada,
+  SSDF PS.2: instaladores com SHA256SUMS assinado por cosign keyless
+  e SBOM atestado por sistema na release por tag; quem baixa confere
+  a assinatura do SHA256SUMS com o bundle publicado, roda a soma de
+  verificação e só instala se a identidade for a do workflow de
+  release na tag. Autorização por objeto com duas contas é N/A, porque
+  há um cofre e uma senha mestra, sem contas nem objetos de terceiros.
+- ESP-13 privacidade e LGPD: PASSA. Prazo, eliminação da nota e do
+  cofre, trava automática e análise de impacto estão no PRIVACY.md,
+  artigos 15, 16, 5 XVII e 38.
+- ESP-14 QA: PASSA. tests/esp08-14-2026-12-29.test.ts cobre o caso de
+  uso de criar o cofre e a nota nos três fluxos e adivinha erro nas
+  fronteiras de senha, título, corpo e tags.
