@@ -28,3 +28,6 @@ npm-debug.log*
 coverage/
 .stryker-tmp/
 qa-screenshots/
+.env
+.env.*
+!.env.example

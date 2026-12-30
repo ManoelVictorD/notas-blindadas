@@ -17,3 +17,12 @@ Demanda variável, margem de pico, perda de instância e orçamento de
 interrupção de pods não têm superfície, porque não há instância nem
 Kubernetes. Revisar se o cofre ganhar sincronização ou acesso por
 rede.
+
+## Quando chamar uma pessoa (ESP-20, 2026-12-30)
+
+O chamado e para o cofre que abre com senha errada, nota que some
+depois de salvar ou exportacao que vaza texto em claro: dano visivel
+na hora, urgencia para nao perder nem expor mais, e acao possivel de
+quem recebe, como parar de usar a versao, guardar a copia cifrada e
+orientar a troca de senha. Lentidao ao abrir, sem perda nem exposicao,
+fica registrada para correcao programada, sem chamar ninguem.

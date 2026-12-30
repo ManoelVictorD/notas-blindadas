@@ -152,3 +152,19 @@ de cargo audit desta manhã preservada.
 - ESP-14 QA: PASSA. tests/esp08-14-2026-12-29.test.ts cobre o caso de
   uso de criar o cofre e a nota nos três fluxos e adivinha erro nas
   fronteiras de senha, título, corpo e tags.
+
+## ESP-15 a ESP-21 (2026-12-30)
+
+Cofre de notas sem imagem de conteudo na tela: busca de img, picture,
+fundo raster e new Image vazia fora de payload adversarial de teste,
+ESP-15 N/A nomeado. Titulo unico ja promete so no seu computador, e
+abrir nota nao vira titulo de aba, para titulo de nota nunca parar na
+aba do navegador (ESP-16). O except do check-links ganhou o motivo do
+arquivo ilegivel pulado e a varredura zerou (ESP-17). Novo
+.env.example lista navegador, raiz da QA, rodadas do fuzz, pasta de
+capturas e o nome do segredo de assinatura do CI, sem valor algum, com
+.gitignore passando a fechar .env e variantes preservando o exemplo
+(ESP-18). ESP-19 ja bloqueava severidade alta so em pull_request,
+action por SHA completo. ESP-20 no SLO e sobre cofre que abre com
+senha errada ou nota que some. ESP-21 N/A: cifra e regra local, sem
+treino, inferencia ou modelo na busca executada.
